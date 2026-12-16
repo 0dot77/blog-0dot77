@@ -1,244 +1,120 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Portfolio, Swatch, WorkLink, WorkTile } from "@/components/cargo/portfolio";
+import { getPlateLegend } from "@/data/plates";
+import { collection, contacts, education, fields, lectures, skills, tdCli, workshops, works, type Work } from "@/data/works";
 
-const works = [
-  {
-    year: "2026",
-    projects: [
-      { title: "Imagine Your Heart", role: "Mentor, Technical Director", tech: "Unity, MetaSDK, Blender, AI" },
-    ],
-  },
-  {
-    year: "2025",
-    projects: [
-      { title: "Harmonic Nostalgia", role: "Technical Director", tech: "Unity, MetaSDK, VFXGraph" },
-      { title: "문문문 : MOONNOOWMOON", role: "Technical Director", tech: "Unity, Multiplay, MetaSDK" },
-      { title: "TRPG : TRPG", role: "Technical Director", tech: "Unity, Touchdesigner, Stream Diffusion AI" },
-      { title: "P.W.P (Pigeon Want Peace)", role: "Technical Director", tech: "Unity, C#, OSC, Arduino" },
-      { title: "The Cafe", role: "Technical Director", tech: "Unity, LiDAR Scanning, MetaSDK" },
-      { title: "XR 뮤지컬, 문을 넘어", role: "XR Developer", tech: "Unity, Meta SDK, Spatial Anchor" },
-      { title: "The Secret Messages From Kitty Phone", role: "Technical Director", tech: "Unity, VRChat, VRC SDK" },
-    ],
-  },
-  {
-    year: "2024",
-    projects: [
-      { title: "A Person Inside The Box", role: "XR Developer", tech: "Unity, Meta SDK" },
-      { title: "TRPG:TRPG", role: "Interactive Developer", tech: "Unity, Touchdesigner, StreamDiffusion AI" },
-      { title: "Bloom Bloom Bash!", role: "Interactive Developer", tech: "Touchdesigner, GLSL, Azure Kinect" },
-      { title: "국립현대무용단 무용기술랩", role: "XR Developer", tech: "Unity, Meta SDK, Azure Kinect" },
-      { title: "Mixmate : Hati", role: "Unity XR Developer", tech: "Unity, Meta SDK, Gesture Recognition" },
-      { title: "Mixmate", role: "Unity & Network Developer", tech: "Unity, Photon Fusion" },
-    ],
-  },
-  {
-    year: "2023",
-    projects: [
-      { title: "PWP : Pigeon Want Peace", role: "Director & Unity Developer", tech: "Unity, Arduino" },
-      { title: "재래악 = 종묘", role: "Video Designer", tech: "Touchdesigner" },
-      { title: "발목 (Ankle)", role: "Interactive Developer", tech: "Touchdesigner, Midi-OSC" },
-      { title: "Futurelab Meta", role: "Interactive Web Developer", tech: "React, Three.js, WebGL, WebSocket" },
-    ],
-  },
-  {
-    year: "2022",
-    projects: [
-      { title: "야단법석 Hustle", role: "Unity & Web Developer", tech: "Unity, WebGL", note: "Ars Electronica" },
-      { title: "Persona L", role: "Web Developer", tech: "HTML/CSS, JavaScript", note: "Ars Electronica" },
-      { title: "Inside the Lumi Cube", role: "Web Developer", tech: "HTML/CSS, JavaScript", note: "Ars Electronica" },
-      { title: "실수 Mistake", role: "Interactive Developer", tech: "TouchDesigner, Audio Reactive" },
-      { title: "공명 : 중용", role: "Interactive Developer", tech: "Touchdesigner, Deep Learning, EEG" },
-    ],
-  },
-];
-
-const lectures = [
-  { title: "Digital Media Visual 1-2 (BFA)", org: "Korea National University of Arts", period: "2026 —" },
-  { title: "Stage Design (BFA)", org: "Korea National University of Arts", period: "2025 —" },
-  { title: "Performing Arts Industries & Media (MFA)", org: "Korea National University of Arts", period: "2024 —" },
-  { title: "Stage Design (MFA)", org: "Korea National University of Arts", period: "2024 —" },
-];
-
-const workshops = [
-  { title: "미디어스케이핑 멘토", org: "업스케일링 성남", period: "2026.02 — 2026.05" },
-  { title: "크리에이티브 코딩 멘토", org: "업스케일링 성남", period: "2025.02 — 2025.05" },
-];
-
-const skills = [
-  { category: "Unity", detail: "C# / VR, AR, MR / Shader Graph / VFX Graph" },
-  { category: "Unreal", detail: "Blueprint / Niagara" },
-  { category: "Touchdesigner", detail: "Python / Multimedia System / Audio Visual" },
-  { category: "Blender", detail: "Geometry Node / Shader" },
-  { category: "Swift", detail: "SwiftUI / VisionOS / iOS" },
-  { category: "Web", detail: "Three.js / React / Next.js" },
-  { category: "AI", detail: "ComfyUI / n8n" },
-];
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
+function InformationRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <h2 className="font-(family-name:--font-mono) text-sm text-teal mb-8 tracking-wider">
-      {children}
-    </h2>
+    <div className="cg-information-row">
+      <h3>{label}</h3>
+      <div className="cg-information-content">{children}</div>
+    </div>
   );
 }
 
 export default function Home() {
-  return (
-    <div className="max-w-2xl mx-auto px-6 py-20 md:py-32">
-      {/* Hero */}
-      <header className="mb-20">
-        <div className="flex items-baseline justify-between">
-          <h1 className="font-(family-name:--font-mono) text-3xl md:text-4xl font-bold text-text mb-3 select-none">
-            Taeyang Yoo
-          </h1>
-          <div className="flex flex-col items-end gap-1">
-            <Link
-              href="/blog"
-              className="font-(family-name:--font-mono) text-sm text-text-secondary hover:text-teal transition-colors"
-            >
-              blog &rarr;
-            </Link>
-            <Link
-              href="/collection"
-              className="font-(family-name:--font-mono) text-sm text-text-secondary hover:text-teal transition-colors"
-            >
-              collection &rarr;
-            </Link>
-          </div>
-        </div>
-        <p className="font-(family-name:--font-mono) text-sm text-green mb-6 leading-relaxed">
-          I make tools for artists. I make art with tools.
-        </p>
-      </header>
+  const years = new Map<Work["year"], Work[]>();
+  for (const work of works) {
+    const group = years.get(work.year);
+    if (group) group.push(work);
+    else years.set(work.year, [work]);
+  }
 
-      {/* Works */}
-      <section className="mb-20">
-        <SectionTitle>// works</SectionTitle>
-        <div className="space-y-10">
-          {works.map((group) => (
-            <div key={group.year}>
-              <h3 className="font-(family-name:--font-mono) text-xs text-purple mb-4">
-                {group.year}
-              </h3>
-              <div className="space-y-3">
-                {group.projects.map((project, i) => (
-                  <div key={i} className="group">
-                    <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-text">
-                        {project.title}
-                      </span>
-                      {project.note && (
-                        <span className="font-(family-name:--font-mono) text-[10px] text-green">
-                          {project.note}
-                        </span>
-                      )}
+  return (
+    <Portfolio home>
+      <main className="cg-edge">
+        <div className="cg-intro cg-text-grid">
+          <div className="cg-statement">
+            <p className="cg-korean">예술과 기술을 잇고, 시스템으로 생각합니다.</p>
+            <p lang="en">Connecting art and technology — thinking in systems.</p>
+          </div>
+          <p className="cg-tagline" lang="en">I make tools for artists.<br />I make art with tools.</p>
+          <ul className="cg-fields">
+            {Object.values(fields).map(({ label, korean }) => (
+              <li key={label}><span lang="en">{label}</span><span className="cg-korean cg-secondary">{korean}</span></li>
+            ))}
+          </ul>
+        </div>
+
+        <section className="cg-tiles" id="works" aria-label="Works">
+          {works.map((work) => <WorkTile key={work.slug} work={work} />)}
+        </section>
+
+        <section className="cg-section cg-text-grid" id="index" aria-labelledby="cg-index-title">
+          <h2 className="cg-section-title" id="cg-index-title">Index</h2>
+          <div className="cg-index">
+            {[...years].map(([year, group]) => (
+              <div className="cg-year-group" key={year ?? "undated"}>
+                {group.map((work, i) => (
+                  <div className="cg-index-row" key={work.slug}>
+                    <span className={i === 0 ? "cg-index-year" : "cg-index-year cg-year-repeat"}>{year ?? "—"}</span>
+                    <div className="cg-index-work">
+                      <WorkLink work={work} />
+                      {work.note && <p className="cg-small">{work.note}</p>}
                     </div>
-                    <div className="flex items-baseline gap-2 mt-0.5">
-                      <span className="text-xs text-text-secondary">
-                        {project.role}
-                      </span>
-                      <span className="font-(family-name:--font-mono) text-[10px] text-border">
-                        {project.tech}
-                      </span>
-                    </div>
+                    <p className="cg-index-role">{work.role ?? "—"}</p>
+                    <p className="cg-index-tech cg-secondary">{work.tech.join(", ") || "—"}</p>
                   </div>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Lectures */}
-      <section className="mb-20">
-        <SectionTitle>// lectures</SectionTitle>
-        <div className="space-y-4">
-          {lectures.map((lecture, i) => (
-            <div key={i}>
-              <p className="text-sm font-medium text-text">{lecture.title}</p>
-              <p className="text-xs text-text-secondary mt-0.5">
-                {lecture.org} &middot; {lecture.period}
-              </p>
-            </div>
-          ))}
-        </div>
-        <h3 className="font-(family-name:--font-mono) text-xs text-purple mt-10 mb-4">
-          Workshops
-        </h3>
-        <div className="space-y-4">
-          {workshops.map((ws, i) => (
-            <div key={i}>
-              <p className="text-sm font-medium text-text">{ws.title}</p>
-              <p className="text-xs text-text-secondary mt-0.5">
-                {ws.org} &middot; {ws.period}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Education */}
-      <section className="mb-20">
-        <SectionTitle>// education</SectionTitle>
-        <div className="space-y-4">
-          <div>
-            <p className="text-sm font-medium text-text">Korea National University of Arts</p>
-            <p className="text-xs text-text-secondary mt-0.5">Multimedia / 2023 —</p>
+            ))}
           </div>
-          <div>
-            <p className="text-sm font-medium text-text">Korea National University of Arts</p>
-            <p className="text-xs text-text-secondary mt-0.5">Korean Traditional Arts Theory / 2017 — 2022</p>
+        </section>
+
+        <section className="cg-section cg-text-grid" id="information" aria-labelledby="cg-information-title">
+          <h2 className="cg-section-title" id="cg-information-title">Information</h2>
+          <div className="cg-information">
+            {([["Teaching", lectures], ["Workshops", workshops]] as const).map(([label, entries]) => (
+              <InformationRow key={label} label={label}>
+                {entries.map(({ title, org, period }) => (
+                  <div className="cg-information-entry" key={title}>
+                    <p>{title}</p><p>{org}</p><p className="cg-secondary">{period}</p>
+                  </div>
+                ))}
+              </InformationRow>
+            ))}
+            <InformationRow label="Education">
+              {education.map(({ title, detail }) => (
+                <div className="cg-information-entry" key={detail}><p>{title}</p><p className="cg-secondary">{detail}</p></div>
+              ))}
+            </InformationRow>
+            <InformationRow label="Tools for artists">
+              <div className="cg-information-entry cg-running">
+                <p><a href={tdCli.href} target="_blank" rel="noopener noreferrer">{tdCli.label}</a></p>
+                <p>{tdCli.description}</p>
+                <p><Link href={tdCli.writeup}>작업 노트</Link></p>
+              </div>
+              <div className="cg-information-entry cg-running">
+                <p><Link href={collection.href}>{collection.label}</Link></p>
+                <p>{collection.description}</p>
+              </div>
+            </InformationRow>
+            <InformationRow label="Toolset">
+              {skills.map(({ category, detail }) => (
+                <div className="cg-information-entry" key={category}><p>{category}</p><p className="cg-secondary">{detail}</p></div>
+              ))}
+            </InformationRow>
+            <InformationRow label="Images">
+              <div className="cg-image-note">
+                <p className="cg-korean">이 사이트의 이미지는 사진이 아니라 GLSL로 실시간 계산한 간섭무늬입니다. 작업에 쓰인 기술 하나하나가 파원이 되고, 같은 기술을 쓴 작업은 같은 파원을 공유합니다. 기술 정보가 없는 작업은 빈 프레임으로 남겨 두었습니다.</p>
+                <p lang="en" className="cg-secondary">The images here are not photographs. Each is an interference pattern computed live in GLSL: every technology used in a work is a wave source, and works that share a technology share that source. Works with no confirmed technology stay as empty frames.</p>
+                <ul className="cg-swatches">
+                  {getPlateLegend().map((entry) => <li key={entry.label}><Swatch {...entry} /></li>)}
+                </ul>
+              </div>
+            </InformationRow>
+            <InformationRow label="Contact">
+              <ul className="cg-contact cg-running">
+                {contacts.map(({ label, href, external }) => (
+                  <li key={href}><a href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>{label}</a></li>
+                ))}
+              </ul>
+            </InformationRow>
           </div>
-        </div>
-      </section>
-
-      {/* Skills */}
-      <section className="mb-20">
-        <SectionTitle>// skills</SectionTitle>
-        <div className="space-y-2">
-          {skills.map((skill) => (
-            <div key={skill.category} className="flex items-baseline gap-3">
-              <span className="font-(family-name:--font-mono) text-sm text-green min-w-28">
-                {skill.category}
-              </span>
-              <span className="text-xs text-text-secondary">
-                {skill.detail}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Contact */}
-      <footer className="border-t border-border pt-10">
-        <SectionTitle>// contact</SectionTitle>
-        <div className="flex flex-wrap gap-6">
-          <Link
-            href="mailto:yty0706@gmail.com"
-            className="font-(family-name:--font-mono) text-sm text-text-secondary hover:text-teal transition-colors"
-          >
-            yty0706@gmail.com
-          </Link>
-          <Link
-            href="https://github.com/0dot77"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-(family-name:--font-mono) text-sm text-text-secondary hover:text-teal transition-colors"
-          >
-            GitHub
-          </Link>
-          <Link
-            href="https://instagram.com/0dot77"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-(family-name:--font-mono) text-sm text-text-secondary hover:text-teal transition-colors"
-          >
-            Instagram
-          </Link>
-        </div>
-        <p className="font-(family-name:--font-mono) text-[10px] text-border mt-10">
-          &copy; {new Date().getFullYear()} Taeyang Yoo
-        </p>
-      </footer>
-    </div>
+        </section>
+      </main>
+      <footer className="cg-edge cg-footer">© {new Date().getFullYear()} Taeyang Yoo</footer>
+    </Portfolio>
   );
 }
