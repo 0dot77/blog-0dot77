@@ -69,6 +69,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
   let resizeTimer: number | undefined;
   let resized = true;
   let stillPending = true;
+  let resetPending = false;
 
   dataset.field = "pending";
   dataset.fieldRunning = "0";
@@ -143,6 +144,8 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
     try {
       candidate = factory(canvas);
       compiling = candidate;
+      if (motion.matches) await document.fonts.ready;
+      if (compiling !== candidate) return;
       candidate.resize();
       resized = false;
       await candidate.compile();
@@ -171,14 +174,15 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
 
     try {
       if (resized) {
-        engine.resize();
+        stillPending = engine.resize() || stillPending;
         resized = false;
-        stillPending = true;
       }
       if (motion.matches) {
         stop();
         if (stillPending) renderStill(engine);
       } else if (!frame) {
+        if (resetPending) engine.clear();
+        resetPending = false;
         frame = requestAnimationFrame(animate);
         dataset.fieldRunning = "1";
       }
@@ -197,7 +201,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
 
   function sourceAt(target: EventTarget | null) {
     if (!(target instanceof Element)) return;
-    const link = target.closest<HTMLAnchorElement>("a[data-source]");
+    const link = target.closest(".md-index-row")?.querySelector<HTMLAnchorElement>("a[data-source]");
     if (link) return sources.get(link);
   }
 
@@ -252,7 +256,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
     score = createScore(settings);
     if (!motion.matches) score.select(selected, 0);
     stillPending = true;
-    engine?.clear();
+    resetPending = !motion.matches;
     update();
   }, options);
   canvas.addEventListener("webglcontextlost", (event) => {

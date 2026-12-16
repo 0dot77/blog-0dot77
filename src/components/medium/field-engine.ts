@@ -59,6 +59,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
   let floatSupported = !!gl.getExtension("EXT_color_buffer_float");
   let read: WebGLRenderTarget | undefined;
   let write: WebGLRenderTarget | undefined;
+  const displaySize = new Vector3();
 
   function clear() {
     for (const target of [read, write]) {
@@ -73,19 +74,26 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
     const bounds = band.getBoundingClientRect();
     const text = statement.getBoundingClientRect();
     const { width, height } = bounds;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP));
-    renderer.setSize(width, height, false);
-    renderer.getDrawingBufferSize(uniforms.resolution.value);
-    uniforms.quiet.value.set(
+    const ratio = Math.min(devicePixelRatio, DPR_CAP);
+    const quiet = new Vector4(
       (text.left - bounds.left) / width, (bounds.bottom - text.bottom) / height,
       (text.right - bounds.left) / width, (bounds.bottom - text.top) / height,
     );
+    if (displaySize.x === width && displaySize.y === height && displaySize.z === ratio) {
+      const changed = !uniforms.quiet.value.equals(quiet);
+      uniforms.quiet.value.copy(quiet);
+      return changed;
+    }
 
+    displaySize.set(width, height, ratio);
+    renderer.setDrawingBufferSize(width, height, ratio);
+    renderer.getDrawingBufferSize(uniforms.resolution.value);
+    uniforms.quiet.value.copy(quiet);
     const cell = Math.max(3, Math.sqrt(width * height / 83000));
     const columns = Math.max(1, Math.floor(width / cell));
     const rows = Math.max(1, Math.floor(height / cell));
     uniforms.grid.value.set(columns, rows);
-    if (!floatSupported || (read?.width === columns && read.height === rows)) return;
+    if (!floatSupported || (read?.width === columns && read.height === rows)) return true;
 
     read?.dispose();
     write?.dispose();
@@ -107,6 +115,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
       write.dispose();
       read = write = undefined;
     }
+    return true;
   }
 
   function fillSlots(voices: FieldVoices, time: number, forcing: boolean) {
