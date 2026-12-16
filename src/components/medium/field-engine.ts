@@ -3,7 +3,7 @@ import {
   Mesh, OrthographicCamera, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, Vector4,
   WebGLRenderer, WebGLRenderTarget,
 } from "three";
-import { amplitudeAt, HZ, type FieldVoices } from "./field-score";
+import { amplitudeAt, HZ, IDLE_LEVEL, type FieldVoices } from "./field-score";
 import {
   analyticShader, BANK_SIZE, DPR_CAP, shadowShader, SPEED_SQUARED, stepShader, SUBSTEPS, vertexShader,
 } from "./field-shaders";
@@ -124,7 +124,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
     let count = 0;
     for (const voice of voices) {
       const { source, start, end, automatic } = voice;
-      const strength = forcing ? amplitudeAt(voice, time) : (automatic ? 0.5 : 1);
+      const strength = forcing ? amplitudeAt(voice, time) : (automatic ? IDLE_LEVEL : 1);
       if (strength === 0) continue;
 
       const frequency = 2 * Math.PI * Math.sqrt(SPEED_SQUARED) / source.wavelength;

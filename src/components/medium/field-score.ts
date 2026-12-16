@@ -4,6 +4,7 @@ import { BANK_SIZE } from "./field-shaders";
 export const HZ = 30;
 export const ATTACK = 0.25;
 export const RELEASE = 0.5;
+export const IDLE_LEVEL = 0.4;
 
 type Voice = {
   source: FieldSource;
@@ -19,7 +20,7 @@ function smooth(lower: number, upper: number, value: number) {
 
 export function amplitudeAt(voice: Voice, time: number) {
   const age = time - voice.start;
-  const level = voice.automatic ? 0.5 : 1 - 0.77 * smooth(1.6, 1.85, age);
+  const level = voice.automatic ? IDLE_LEVEL : 1 - 0.77 * smooth(1.6, 1.85, age);
   const release = time <= voice.end ? 1 : 1 - smooth(voice.end, voice.end + RELEASE, time);
   return level * smooth(0, ATTACK, age) * release;
 }
