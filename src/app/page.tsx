@@ -1,21 +1,22 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Portfolio, Swatch, WorkLink, WorkTile } from "@/components/cargo/portfolio";
-import { getPlateLegend } from "@/data/plates";
-import { collection, contacts, education, fields, lectures, skills, tdCli, workshops, works, type Work } from "@/data/works";
+import { Band } from "@/components/medium/band";
+import { Portfolio } from "@/components/medium/portfolio";
+import { getFieldSource } from "@/data/field";
+import { collection, contacts, education, fields, lectures, skills, tdCli, workshops, publicWorks, type Work } from "@/data/works";
 
 function InformationRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="cg-information-row">
+    <div className="md-information-row">
       <h3>{label}</h3>
-      <div className="cg-information-content">{children}</div>
+      <div className="md-information-content">{children}</div>
     </div>
   );
 }
 
 export default function Home() {
   const years = new Map<Work["year"], Work[]>();
-  for (const work of works) {
+  for (const work of publicWorks) {
     const group = years.get(work.year);
     if (group) group.push(work);
     else years.set(work.year, [work]);
@@ -23,89 +24,83 @@ export default function Home() {
 
   return (
     <Portfolio home>
-      <main className="cg-edge">
-        <div className="cg-intro cg-text-grid">
-          <div className="cg-statement">
-            <p className="cg-korean">예술과 기술을 잇고, 시스템으로 생각합니다.</p>
-            <p lang="en">Connecting art and technology — thinking in systems.</p>
-          </div>
-          <p className="cg-tagline" lang="en">I make tools for artists.<br />I make art with tools.</p>
-          <ul className="cg-fields">
-            {Object.values(fields).map(({ label, korean }) => (
-              <li key={label}><span lang="en">{label}</span><span className="cg-korean cg-secondary">{korean}</span></li>
-            ))}
-          </ul>
-        </div>
-
-        <section className="cg-tiles" id="works" aria-label="Works">
-          {works.map((work) => <WorkTile key={work.slug} work={work} />)}
-        </section>
-
-        <section className="cg-section cg-text-grid" id="index" aria-labelledby="cg-index-title">
-          <h2 className="cg-section-title" id="cg-index-title">Index</h2>
-          <div className="cg-index">
+      <main>
+        <Band />
+        <section className="md-edge md-section md-text-grid" id="index" aria-labelledby="md-index-title">
+          <h2 className="md-section-title" id="md-index-title">Index</h2>
+          <div className="md-index">
             {[...years].map(([year, group]) => (
-              <div className="cg-year-group" key={year ?? "undated"}>
-                {group.map((work, i) => (
-                  <div className="cg-index-row" key={work.slug}>
-                    <span className={i === 0 ? "cg-index-year" : "cg-index-year cg-year-repeat"}>{year ?? "—"}</span>
-                    <div className="cg-index-work">
-                      <WorkLink work={work} />
-                      {work.note && <p className="cg-small">{work.note}</p>}
+              <div className="md-year-group" key={year ?? "undated"}>
+                {group.map((work, i) => {
+                  const { x, y, wavelength } = getFieldSource(work);
+                  return (
+                    <div className="md-index-row" key={work.slug}>
+                      <span className={i === 0 ? "md-index-year" : "md-index-year md-year-repeat"}>{year}</span>
+                      <div className="md-index-work">
+                        <Link href={`/works/${work.slug}`} data-source={work.slug} data-fx={x} data-fy={y} data-fl={wavelength}>
+                          {work.title}
+                        </Link>
+                        {work.note && <p className="md-small">{work.note}</p>}
+                      </div>
+                      <p className="md-index-role">{work.role}</p>
+                      <p className="md-index-tech md-secondary">{work.tech.join(", ")}</p>
                     </div>
-                    <p className="cg-index-role">{work.role ?? "—"}</p>
-                    <p className="cg-index-tech cg-secondary">{work.tech.join(", ") || "—"}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ))}
           </div>
         </section>
 
-        <section className="cg-section cg-text-grid" id="information" aria-labelledby="cg-information-title">
-          <h2 className="cg-section-title" id="cg-information-title">Information</h2>
-          <div className="cg-information">
+        <section className="md-edge md-section md-text-grid" id="information" aria-labelledby="md-information-title">
+          <h2 className="md-section-title" id="md-information-title">Information</h2>
+          <div className="md-information">
+            <InformationRow label="Practice">
+              <p lang="en">I make tools for artists. I make art with tools.</p>
+              <ul className="md-fields">
+                {Object.values(fields).map(({ label, korean }) => (
+                  <li key={label}><span lang="en">{label}</span><span className="md-small">{korean}</span></li>
+                ))}
+              </ul>
+            </InformationRow>
             {([["Teaching", lectures], ["Workshops", workshops]] as const).map(([label, entries]) => (
               <InformationRow key={label} label={label}>
                 {entries.map(({ title, org, period }) => (
-                  <div className="cg-information-entry" key={title}>
-                    <p>{title}</p><p>{org}</p><p className="cg-secondary">{period}</p>
+                  <div className="md-information-entry" key={title}>
+                    <p>{title}</p><p>{org}</p><p className="md-secondary">{period}</p>
                   </div>
                 ))}
               </InformationRow>
             ))}
             <InformationRow label="Education">
               {education.map(({ title, detail }) => (
-                <div className="cg-information-entry" key={detail}><p>{title}</p><p className="cg-secondary">{detail}</p></div>
+                <div className="md-information-entry" key={detail}><p>{title}</p><p className="md-secondary">{detail}</p></div>
               ))}
             </InformationRow>
             <InformationRow label="Tools for artists">
-              <div className="cg-information-entry cg-running">
+              <div className="md-information-entry md-running">
                 <p><a href={tdCli.href} target="_blank" rel="noopener noreferrer">{tdCli.label}</a></p>
                 <p>{tdCli.description}</p>
                 <p><Link href={tdCli.writeup}>작업 노트</Link></p>
               </div>
-              <div className="cg-information-entry cg-running">
+              <div className="md-information-entry md-running">
                 <p><Link href={collection.href}>{collection.label}</Link></p>
                 <p>{collection.description}</p>
               </div>
             </InformationRow>
             <InformationRow label="Toolset">
               {skills.map(({ category, detail }) => (
-                <div className="cg-information-entry" key={category}><p>{category}</p><p className="cg-secondary">{detail}</p></div>
+                <div className="md-information-entry" key={category}><p>{category}</p><p className="md-secondary">{detail}</p></div>
               ))}
             </InformationRow>
-            <InformationRow label="Images">
-              <div className="cg-image-note">
-                <p className="cg-korean">이 사이트의 이미지는 사진이 아니라 GLSL로 실시간 계산한 간섭무늬입니다. 작업에 쓰인 기술 하나하나가 파원이 되고, 같은 기술을 쓴 작업은 같은 파원을 공유합니다. 기술 정보가 없는 작업은 빈 프레임으로 남겨 두었습니다.</p>
-                <p lang="en" className="cg-secondary">The images here are not photographs. Each is an interference pattern computed live in GLSL: every technology used in a work is a wave source, and works that share a technology share that source. Works with no confirmed technology stay as empty frames.</p>
-                <ul className="cg-swatches">
-                  {getPlateLegend().map((entry) => <li key={entry.label}><Swatch {...entry} /></li>)}
-                </ul>
+            <InformationRow label="Field">
+              <div className="md-field-note">
+                <p>위쪽의 띠는 영상이 아니라 2차원 파동 방정식을 실시간으로 푸는 GLSL 시뮬레이션입니다. 인덱스의 작업에 포인터나 포커스를 두면 그 작업이 파원이 되어 울리고, 주로 쓴 기술에 따라 파장이 달라집니다. 앞선 울림이 가라앉기 전에 다음 작업으로 옮기면 두 파동이 겹칩니다. 가만히 두면 작업들이 차례로 하나씩 울립니다.</p>
+                <p lang="en" className="md-secondary">The band above is not a video. It is a GLSL simulation solving the 2D wave equation live. Point at or focus a work in the index and it becomes a wave source; its wavelength depends on the main technology it used. Move to another work before the ripples settle and the two overlap. Left alone, the works sound one at a time.</p>
               </div>
             </InformationRow>
             <InformationRow label="Contact">
-              <ul className="cg-contact cg-running">
+              <ul className="md-contact md-running">
                 {contacts.map(({ label, href, external }) => (
                   <li key={href}><a href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>{label}</a></li>
                 ))}
@@ -114,7 +109,7 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="cg-edge cg-footer">© {new Date().getFullYear()} Taeyang Yoo</footer>
+      <footer className="md-edge md-footer">© {new Date().getFullYear()} Taeyang Yoo</footer>
     </Portfolio>
   );
 }

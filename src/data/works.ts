@@ -1,5 +1,5 @@
 // To add a work, append one object to the works array.
-// Fields, connections, plates, the sitemap, and /works/[slug] are derived from it.
+// Fields, connections, field sources, the sitemap, and /works/[slug] are derived from it.
 // For unconfirmed facts, set verified: false and describe what needs checking in todo.
 
 export function techKey(tech: string) {
@@ -64,7 +64,7 @@ export const works: Work[] = [
   { slug: "mistake", year: 2022, title: "실수 Mistake", role: "Interactive Developer", tech: ["TouchDesigner", "Audio Reactive"], verified: true },
   { slug: "gongmyeong-jungyong", year: 2022, title: "공명 : 중용", role: "Interactive Developer", tech: ["Touchdesigner", "Deep Learning", "EEG"], verified: true },
   {
-    slug: "immersive-performance", title: "이머시브 퍼포먼스 (제목 TODO)", year: null, role: null, tech: [],
+    slug: "immersive-performance", title: "이머시브 퍼포먼스", year: null, role: null, tech: [],
     verified: false, featured: true, todo: "제목·연도·역할 확인 필요 (문문문과 같은 작업인지 확인)",
   },
   {
@@ -76,6 +76,8 @@ export const works: Work[] = [
     verified: false, featured: true, todo: "형식·연도·역할 확인 필요",
   },
 ];
+
+export const publicWorks = works.filter((work) => work.verified);
 
 const featuredOrder = [
   "so-moon",
@@ -124,7 +126,7 @@ export const techGroups = [
 
 export function getConnectedWorks(work: Work) {
   const inputs = new Set(work.tech.map(techKey));
-  return works
+  return publicWorks
     .filter((other) => other.slug !== work.slug)
     .map((other) => ({
       work: other,

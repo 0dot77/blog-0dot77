@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { works } from "@/data/works";
+import { publicWorks } from "@/data/works";
 import { getAllPosts, type Lang } from "@/lib/blog";
 
 const LANGS: Lang[] = ["ko", "en"];
@@ -26,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  entries.push(...works.map(({ slug }) => ({ url: `https://0dot77.com/works/${slug}` })));
+  entries.push(...publicWorks.map(({ slug }) => ({ url: `https://0dot77.com/works/${slug}` })));
 
   return entries;
 }
