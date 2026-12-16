@@ -193,7 +193,6 @@ html:has(.cg)::-webkit-scrollbar-track,
 html:has(.cg) ::-webkit-scrollbar-track { background: #fff; }
 html:has(.cg)::-webkit-scrollbar-thumb,
 html:has(.cg) ::-webkit-scrollbar-thumb { background: #bdbdbd; }
-body:has(.cg) > pre.fixed[aria-hidden="true"] { display: none; }
 
 .cg {
   --cg-edge: 14px;
@@ -234,7 +233,7 @@ body:has(.cg) > pre.fixed[aria-hidden="true"] { display: none; }
 .cg :where(.cg-statement .cg-korean, .cg-display.cg-korean) { line-height: 1.22; }
 .cg :where(.cg-work-intro p, .cg-image-note p) { max-width: 66ch; }
 .cg .cg-intro { padding-block: 88px 56px; row-gap: 40px; }
-.cg .cg-statement { grid-column: 1 / span 9; text-wrap: balance; }
+.cg .cg-statement { grid-column: 1 / -1; text-wrap: balance; }
 .cg .cg-tagline { grid-column: 1 / span 4; }
 .cg .cg-fields { grid-column: 5 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--cg-gap); }
 .cg .cg-fields span { display: block; }

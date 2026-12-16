@@ -27,6 +27,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
 
   const workFields = getWorkFields(work);
   const connected = getConnectedWorks(work);
+  const description = work.description ?? (work.verified ? "설명 준비 중" : undefined);
   const previous = works[index - 1];
   const next = works[index + 1];
 
@@ -38,7 +39,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
           <div className="cg-work-summary cg-text-grid">
             <div className="cg-work-intro">
               <h1 className="cg-display cg-korean">{work.title}<Status work={work} /></h1>
-              <p className="cg-korean">{work.description ?? (work.verified ? "설명 준비 중" : "—")}</p>
+              {description && <p className="cg-korean">{description}</p>}
               {work.links && (
                 <ul className="cg-running cg-work-links">
                   {work.links.map(({ label, href }) => (
@@ -72,7 +73,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
                   </ul>
                 ) : "—"}
               </dd>
-              <dt>Note</dt><dd>{work.note ?? "—"}</dd>
+              {work.note && <><dt>Note</dt><dd>{work.note}</dd></>}
               {!work.verified && <><dt>TODO</dt><dd>{work.todo ?? "—"}</dd></>}
             </dl>
           </div>

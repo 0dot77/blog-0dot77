@@ -2,7 +2,9 @@
 // Fields, connections, plates, the sitemap, and /works/[slug] are derived from it.
 // For unconfirmed facts, set verified: false and describe what needs checking in todo.
 
-import { techKey } from "./plates";
+export function techKey(tech: string) {
+  return tech.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
 
 export const fields = {
   ai: { label: "Media Art × AI", korean: "미디어아트 × AI" },

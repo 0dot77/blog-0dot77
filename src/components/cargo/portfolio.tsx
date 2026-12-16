@@ -31,8 +31,11 @@ export function WorkTile({ work }: { work: Work }) {
     <Link className="cg-tile" href={`/works/${work.slug}`}>
       <Plate work={work} />
       <div className="cg-caption">
-        <p><span className="cg-title">{work.title}</span><Status work={work} /> <span className="cg-year">{work.year ?? "—"}</span></p>
-        <p className="cg-small">{work.role ?? "—"}</p>
+        <p>
+          <span className="cg-title">{work.title}</span><Status work={work} />
+          {work.year !== null && <> <span className="cg-year">{work.year}</span></>}
+        </p>
+        {work.role && <p className="cg-small">{work.role}</p>}
       </div>
     </Link>
   );

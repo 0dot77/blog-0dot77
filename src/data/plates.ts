@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { techGroups, type Work } from "./works";
+import { techGroups, techKey, type Work } from "./works";
 
 const sourceColors = {
   unity: "#f2f4ff",
@@ -10,10 +10,6 @@ const sourceColors = {
   physical: "#ff9478",
   other: "#bdbdbd",
 };
-
-export function techKey(tech: string) {
-  return tech.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
 
 export function hash01(value: string) {
   let hash = 0x811c9dc5;

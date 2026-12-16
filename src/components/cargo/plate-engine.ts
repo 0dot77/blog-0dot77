@@ -77,6 +77,7 @@ export function createPlateEngine(onLost: () => void, onRestored: () => void) {
   if (!(context instanceof WebGL2RenderingContext)) throw new Error("WebGL 2 unavailable");
 
   const renderer = new WebGLRenderer({ canvas, context, ...attributes });
+  renderer.setScissorTest(true);
   const scene = new Scene();
   const camera = new OrthographicCamera();
   const geometry = new BufferGeometry();
@@ -104,6 +105,7 @@ export function createPlateEngine(onLost: () => void, onRestored: () => void) {
   canvas.addEventListener("webglcontextrestored", () => {
     shaderFailed = false;
     lastPlate = undefined;
+    renderer.setScissorTest(true);
     onRestored();
   });
 
@@ -113,10 +115,12 @@ export function createPlateEngine(onLost: () => void, onRestored: () => void) {
       time: number, pointerX: number, pointerY: number, pointerStrength: number,
     ) {
       if (context.isContextLost()) return false;
-      if (uniforms.resolution.value.x !== width || uniforms.resolution.value.y !== height) {
-        renderer.setSize(width, height, false);
-        uniforms.resolution.value.set(width, height);
+      if (width > canvas.width || height > canvas.height) {
+        renderer.setSize(Math.max(width, canvas.width), Math.max(height, canvas.height), false);
       }
+      renderer.setViewport(0, 0, width, height);
+      renderer.setScissor(0, 0, width, height);
+      uniforms.resolution.value.set(width, height);
       if (lastPlate !== plate) {
         uniforms.sourceCount.value = plate.sources.length;
         uniforms.view.value.set(plate.view.rotation, plate.view.x, plate.view.y, plate.view.zoom);
@@ -135,7 +139,8 @@ export function createPlateEngine(onLost: () => void, onRestored: () => void) {
       if (context.isContextLost()) return false;
       if (target.canvas.width !== width) target.canvas.width = width;
       if (target.canvas.height !== height) target.canvas.height = height;
-      target.drawImage(canvas, 0, 0);
+      // The WebGL viewport starts at the bottom left, while drawImage crops from the top left.
+      target.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
       return true;
     },
   };

@@ -27,7 +27,7 @@ export default function Home() {
         <div className="cg-intro cg-text-grid">
           <div className="cg-statement">
             <p className="cg-korean">예술과 기술을 잇고, 시스템으로 생각합니다.</p>
-            <p lang="en">Connecting art and technology — thinking in systems.</p>
+            <p lang="en">Connecting art and technology — thinking in systems.</p>
           </div>
           <p className="cg-tagline" lang="en">I make tools for artists.<br />I make art with tools.</p>
           <ul className="cg-fields">
