@@ -265,6 +265,11 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
   mask-composite: intersect;
 }
 
+@media (scripting: enabled) {
+  .md .md-still { visibility: hidden; }
+  :root[data-field="css"] .md .md-still { visibility: visible; }
+}
+
 .md .md-statement {
   position: absolute;
   inset: auto var(--md-edge) 20px;

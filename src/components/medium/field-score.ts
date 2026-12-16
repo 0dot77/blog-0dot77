@@ -31,7 +31,19 @@ export function createScore(sources: FieldSource[]) {
   let nextWork = 0;
 
   function play(source: FieldSource, time: number, automatic: boolean) {
-    if (voices.length === BANK_SIZE) voices.shift();
+    if (voices.length === BANK_SIZE) {
+      let quietest = -1;
+      let lowest = Infinity;
+      for (const [index, voice] of voices.entries()) {
+        if (voice === active) continue;
+        const level = amplitudeAt(voice, time);
+        if (level < lowest) {
+          lowest = level;
+          quietest = index;
+        }
+      }
+      voices.splice(quietest, 1);
+    }
     const voice = { source, start: time, end: automatic ? time + 1 : Infinity, automatic };
     voices.push(voice);
     return voice;
@@ -45,7 +57,8 @@ export function createScore(sources: FieldSource[]) {
       for (const voice of voices) {
         if (voice.automatic) voice.end = Math.min(voice.end, time);
       }
-      active = source ? play(source, time, false) : undefined;
+      active = undefined;
+      if (source) active = play(source, time, false);
       nextIdle = time + 3;
     },
     tick(time: number) {

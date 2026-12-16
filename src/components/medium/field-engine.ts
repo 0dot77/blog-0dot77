@@ -56,7 +56,8 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
     color.set((rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
   }
 
-  let floatSupported = !!gl.getExtension("EXT_color_buffer_float");
+  let floatSupported = !!(gl.getExtension("EXT_color_buffer_float") ||
+    gl.getExtension("EXT_color_buffer_half_float"));
   let read: WebGLRenderTarget | undefined;
   let write: WebGLRenderTarget | undefined;
   const displaySize = new Vector3();
@@ -141,7 +142,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
     resize,
     clear,
     async compile() {
-      // Start each compile before yielding, with the still covering the canvas.
+      // Start each compile before yielding, while the canvas is hidden.
       const passes = read ? materials : [analytic];
       const jobs = passes.map((material) => {
         triangle.material = material;

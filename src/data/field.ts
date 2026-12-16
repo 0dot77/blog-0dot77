@@ -1,4 +1,4 @@
-import { techGroups, type Work } from "./works";
+import { techGroups, works, type Work } from "./works";
 
 export type FieldSource = {
   x: number;
@@ -16,22 +16,19 @@ const wavelengths = {
   "ai-tech": 24,
 };
 
-export function hash01(value: string) {
-  let hash = 0x811c9dc5;
-  for (const character of new TextEncoder().encode(value)) {
-    hash = Math.imul(hash ^ character, 0x01000193);
-  }
-  return (hash >>> 0) / 0x100000000;
+function fract(value: number) {
+  return value - Math.floor(value);
 }
 
-export function getFieldSource({ slug, tech }: Work): FieldSource {
-  const groups = tech.map((name) => techGroups.find(({ match }) => match.test(name))?.id ?? "other");
+export function getFieldSource(work: Work): FieldSource {
+  const index = works.indexOf(work) + 1;
+  const groups = work.tech.map((name) => techGroups.find(({ match }) => match.test(name))?.id ?? "other");
   const voice = groups.find((group) => group !== "unity" && group !== "other") ??
     (groups.includes("unity") ? "unity" : "other");
 
   return {
-    x: 0.08 + 0.84 * hash01(slug + ":x"),
-    y: 0.14 + 0.44 * hash01(slug + ":y"),
+    x: 0.08 + 0.84 * fract(0.5 + 0.7548776662466927 * index),
+    y: 0.14 + 0.44 * fract(0.5 + 0.5698402909980532 * index),
     wavelength: wavelengths[voice],
   };
 }

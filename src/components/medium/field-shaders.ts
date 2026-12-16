@@ -44,9 +44,17 @@ export const stepShader = `
     }
 
     float next = u + (1.0 - damping) * velocity + ${SPEED_SQUARED} * laplacian + force;
+    // Smooth the narrow forcing footprint for display without feeding it back into the solver.
+    vec2 size = vec2(last + 1);
+    vec2 p = gl_FragCoord.xy;
+    float filtered = 0.2 * (u
+      + texture(state, (p + vec2(-1.5, -1.5)) / size).r
+      + texture(state, (p + vec2( 1.5, -1.5)) / size).r
+      + texture(state, (p + vec2(-1.5,  1.5)) / size).r
+      + texture(state, (p + vec2( 1.5,  1.5)) / size).r);
     gl_FragColor = (isnan(next) || isinf(next))
       ? vec4(0.0)
-      : vec4(clamp(next, -4.0, 4.0), u, laplacian, 0.0);
+      : vec4(clamp(next, -4.0, 4.0), u, filtered, 0.0);
   }
 `;
 
@@ -64,11 +72,9 @@ const display = `
   }
 
   vec4 shade(float signal, vec2 uv) {
-    float footprint = fwidth(signal);
-    float crest = max(0.0, signal - 0.008);
-    float exposure = 1.0 - exp(-3.8 * crest / (1.0 + 3.0 * footprint));
-    float shoulder = smoothstep(0.006, 0.16 + footprint, crest);
-    float luminance = 0.69 * pow(exposure, 1.7) + 0.11 * shoulder;
+    float crest = max(0.0, signal - 0.006);
+    float exposure = 1.0 - exp(-3.4 * crest);
+    float luminance = 0.56 * pow(exposure, 1.6);
 
     vec2 cell = uv * grid;
     vec2 edge = min(cell, grid - cell);
@@ -78,7 +84,7 @@ const display = `
     float distanceToStatement = length(outside * grid);
     uint seed = uint(gl_FragCoord.x) + 4099u * uint(gl_FragCoord.y);
     float grain = hash(seed) - hash(seed ^ 0x9e3779b9u);
-    luminance += grain * 0.034 * sqrt(luminance);
+    luminance += grain * min(luminance, 0.001);
     luminance *= mix(0.12, 1.0, smoothstep(0.0, 16.0, distanceToStatement));
 
     // Both tokens are already in display space.
@@ -97,7 +103,7 @@ export const shadowShader = `
                 4.0 - 6.0*s*s + 3.0*s*s*s, t*t*t) / 6.0;
   }
 
-  vec2 sampleField(vec2 uv) {
+  float sampleField(vec2 uv) {
     vec2 cell = uv * grid - 0.5;
     vec2 origin = floor(cell) + 0.5;
     vec4 x = cubic(fract(cell.x));
@@ -106,18 +112,14 @@ export const shadowShader = `
     vec2 yPair = vec2(y.x + y.y, y.z + y.w);
     vec2 sx = (origin.x + vec2(-1.0 + x.y / xPair.x, 1.0 + x.w / xPair.y)) / grid.x;
     vec2 sy = (origin.y + vec2(-1.0 + y.y / yPair.x, 1.0 + y.w / yPair.y)) / grid.y;
-    vec2 lower = mix(texture(state, vec2(sx.x, sy.x)).rb, texture(state, vec2(sx.y, sy.x)).rb, xPair.y);
-    vec2 upper = mix(texture(state, vec2(sx.x, sy.y)).rb, texture(state, vec2(sx.y, sy.y)).rb, xPair.y);
+    float lower = mix(texture(state, vec2(sx.x, sy.x)).b, texture(state, vec2(sx.y, sy.x)).b, xPair.y);
+    float upper = mix(texture(state, vec2(sx.x, sy.y)).b, texture(state, vec2(sx.y, sy.y)).b, xPair.y);
     return mix(lower, upper, yPair.y);
   }
 
   void main() {
     vec2 uv = gl_FragCoord.xy / resolution;
-    vec2 field = sampleField(uv);
-    vec2 gradient = vec2(dFdx(field.x), dFdy(field.x)) * (resolution / grid);
-    float slopes = length(gradient);
-    float crest = max(0.0, -field.y);
-    gl_FragColor = shade(8.0 * crest + 1.2 * slopes, uv);
+    gl_FragColor = shade(1.9 * sampleField(uv), uv);
   }
 `;
 
