@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme inline static {
+  --color-accent: #91A3C0;
+  --color-accent-deep: #3F5265;
+}
+
 @theme inline {
   --color-bg: #0a0a0f;
   --color-surface: #14141a;
@@ -219,6 +224,7 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
 
 .md .md-header { justify-content: space-between; min-height: 44px; }
 .md .md-header nav { flex-wrap: wrap; }
+.md-home { isolation: isolate; }
 .md .md-text-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -247,6 +253,13 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+.md.md-home .md-field {
+  position: fixed;
+  inset: 0 auto auto 0;
+  height: 100lvh;
+  z-index: -1;
 }
 
 .md .md-still-source {
@@ -301,6 +314,24 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
 }
 
 .md .md-index-work { grid-column: span 3; }
+@media (width >= 768px) and (hover: hover) {
+  .md-home .md-index-row { position: relative; }
+  .md-home .md-index-row::before {
+    content: "";
+    position: absolute;
+    grid-column-start: 2;
+    top: 50%;
+    left: -16px;
+    translate: -50% -50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .md-home .md-index-row:is(:hover, :has(a[data-source]:focus-visible))::before { opacity: 1; }
+}
 .md .md-index-role { grid-column: span 2; }
 .md .md-index-context { grid-column: span 4; }
 .md .md-year-repeat { visibility: hidden; }
@@ -335,6 +366,15 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
 @media (width < 768px) {
   .md { --md-edge: 12px; --md-gap: 10px; }
   .md .md-header { display: grid; gap: 0; padding-block: 6px; }
+  .md.md-home .md-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-inline: 0;
+    padding-inline: var(--md-edge);
+    background: var(--color-bg);
+  }
+  .md-home :is(#index, #information) { scroll-margin-top: 68px; }
   .md .md-header nav { column-gap: 14px; }
   .md .md-band { height: clamp(300px, 44svh, 420px); }
   .md .md-display { font-size: 1.5rem; }

@@ -2,6 +2,8 @@ import type { FieldSource } from "@/data/field";
 import { ATTACK, BANK_SIZE, RELEASE } from "./field-shaders";
 
 export const IDLE_LEVEL = 0.4;
+const IDLE_INTERVAL = 3;
+const TAIL = 5.6;
 
 type Voice = {
   source: FieldSource;
@@ -27,6 +29,13 @@ export function createScore(sources: FieldSource[]) {
   let active: Voice | undefined;
   let nextIdle = sources.length ? 0 : Infinity;
   let nextWork = 0;
+  let nextRow = 0;
+  let nextExpiry = Infinity;
+
+  function expiry() {
+    nextExpiry = Infinity;
+    for (const voice of voices) nextExpiry = Math.min(nextExpiry, voice.end + TAIL);
+  }
 
   function play(source: FieldSource, time: number, automatic: boolean) {
     if (voices.length === BANK_SIZE) {
@@ -44,15 +53,22 @@ export function createScore(sources: FieldSource[]) {
     }
     const voice = { source, start: time, end: automatic ? time + 1 : Infinity, automatic };
     voices.push(voice);
+    expiry();
     return voice;
   }
 
   function prune(time: number) {
-    while (voices[0] && time - voices[0].end > 5.6) voices.shift();
+    if (time < nextExpiry) return false;
+    for (let i = voices.length - 1; i >= 0; i--) {
+      if (voices[i].end + TAIL <= time) voices.splice(i, 1);
+    }
+    expiry();
+    return true;
   }
 
   return {
     voices,
+    prune,
     get nextIdle() { return nextIdle; },
     select(source: FieldSource | undefined, time: number) {
       if (active?.source === source) return false;
@@ -63,16 +79,33 @@ export function createScore(sources: FieldSource[]) {
       }
       active = undefined;
       if (source) active = play(source, time, false);
-      nextIdle = active ? Infinity : time + 3;
+      nextIdle = active ? Infinity : time + IDLE_INTERVAL;
+      expiry();
       return true;
     },
-    tick(time: number) {
+    pulse(source: FieldSource, time: number) {
       prune(time);
-      if (time >= nextIdle) {
+      for (const voice of voices) {
+        if (voice.automatic) voice.end = Math.min(voice.end, time);
+      }
+      play(source, time, false).end = time + 0.25;
+      if (!active) nextIdle = time + 0.25 + IDLE_INTERVAL;
+      expiry();
+    },
+    tick(time: number, rows?: FieldSource[], first = 0, last = 0) {
+      prune(time);
+      if (rows) {
+        if (nextRow < first || nextRow >= last) nextRow = first;
+        play(rows[nextRow++], time, true);
+      } else {
         play(sources[nextWork], time, true);
         nextWork = (nextWork + 1) % sources.length;
-        nextIdle = time + 3;
       }
+      nextIdle = time + IDLE_INTERVAL;
+    },
+    enterStrip(source: FieldSource, time: number) {
+      play(source, time, true);
+      if (!active) nextIdle = time + IDLE_INTERVAL;
     },
     seed(index: number, time: number) {
       if (sources[index]) play(sources[index], time, true);

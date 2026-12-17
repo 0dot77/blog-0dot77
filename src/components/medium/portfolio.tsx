@@ -6,7 +6,7 @@ export function Portfolio({ home = false, blog = false, children }: { home?: boo
   const prefix = home ? "" : "/";
 
   return (
-    <div className={blog ? "md md-blog" : "md"}>
+    <div className={home ? "md md-home" : blog ? "md md-blog" : "md"}>
       <header className="md-edge md-header">
         {home ? <h1>Taeyang Yoo</h1> : <Link href="/">Taeyang Yoo</Link>}
         <nav aria-label="Portfolio">

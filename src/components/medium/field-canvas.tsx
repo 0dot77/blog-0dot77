@@ -5,6 +5,10 @@ import type { FieldSource } from "@/data/field";
 import { createFieldEngine, type FieldEngine } from "./field-engine";
 import { createScore } from "./field-score";
 
+const STRIP_FRACTION = 0.3;
+const SCROLL_SPEED_LIMIT = 800;
+const STRIP_SPACING = 0.5;
+
 function afterPaintAndIdle(load: () => void) {
   let idle: number | undefined;
   let timeout: number | undefined;
@@ -34,20 +38,26 @@ function afterPaintAndIdle(load: () => void) {
 }
 
 function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement | null | undefined, bandSources?: FieldSource[]) {
+  const page = Boolean(index);
   const canvas = document.createElement("canvas");
   canvas.hidden = true;
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
 
-  const sources = new Map<HTMLAnchorElement, FieldSource>();
+  const sources = new Map<HTMLAnchorElement, { row: HTMLElement; hero: FieldSource; anchor: FieldSource }>();
   for (const link of index?.querySelectorAll<HTMLAnchorElement>("a[data-source]") ?? []) {
+    const wavelength = Number(link.dataset.fl);
     sources.set(link, {
-      x: Number(link.dataset.fx), y: Number(link.dataset.fy), wavelength: Number(link.dataset.fl),
+      row: link.closest<HTMLElement>(".md-index-row")!,
+      hero: { x: 0, y: 0, wavelength },
+      anchor: { x: 0, y: 0, wavelength },
     });
   }
 
-  const settings = index ? [...sources.values()] : bandSources!;
+  const settings = bandSources ?? [...sources.values()].map(({ hero }) => hero);
+  const anchors = [...sources.values()].map(({ anchor }) => anchor);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const noHover = matchMedia("(hover: none)");
   const { dataset } = document.documentElement;
   const events = new AbortController();
   const options = { signal: events.signal };
@@ -67,24 +77,44 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   let resizeTimer: number | undefined;
   let resized = true;
   let stillPending = true;
+  let needsDraw = true;
+  let running = false;
+  let wakeTimer: number | undefined;
+  let lastY = scrollY;
+  let lastFrame = performance.now();
+  let viewportHeight = innerHeight;
+  let stripY = NaN;
+  let first = 0;
+  let last = 0;
+  let nextStrip = 0;
+  let stripSource: FieldSource | undefined;
+  const heard = new Set<FieldSource>();
 
   dataset.field = "pending";
   dataset.fieldRunning = "0";
 
   function eligible() {
-    return visible && !document.hidden && !lost && !events.signal.aborted;
+    return (page || visible) && !document.hidden && !lost && !events.signal.aborted;
   }
 
   function fieldTime(now: number) {
-    return frame ? pausedTime + (now - startedAt) / 1000 : pausedTime;
+    return page ? now / 1000 : frame ? pausedTime + (now - startedAt) / 1000 : pausedTime;
+  }
+
+  function setRunning(next: boolean) {
+    if (running === next) return;
+    running = next;
+    dataset.fieldRunning = next ? "1" : "0";
   }
 
   function stop() {
-    if (!frame) return;
-    pausedTime = fieldTime(performance.now());
-    cancelAnimationFrame(frame);
-    frame = 0;
-    dataset.fieldRunning = "0";
+    clearTimeout(wakeTimer);
+    if (frame) {
+      pausedTime = fieldTime(performance.now());
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    setRunning(false);
   }
 
   function fallback() {
@@ -94,50 +124,151 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     dataset.field = "css";
   }
 
-  function show(current: FieldEngine, time: number) {
-    if (!current.draw(time)) {
-      fallback();
-      return false;
-    }
+  function show(current: FieldEngine, time: number, x?: number, y?: number) {
+    current.draw(time, x, y);
+    needsDraw = false;
     if (!presented) {
       presented = true;
       canvas.hidden = false;
       dataset.field = current.mode;
     }
-    return true;
   }
 
-  function renderStill(current: FieldEngine) {
-    const still = createScore(settings);
-    for (let i = 0; i < 3; i++) still.seed(i, i * 11 / 30);
-    current.setVoices(still.voices);
-    stillPending = false;
-    show(current, 55 / 30);
+  function renderStill(current: FieldEngine, x?: number, y?: number) {
+    if (stillPending) {
+      const still = createScore(settings);
+      for (let i = 0; i < 3; i++) still.seed(i, i * 11 / 30);
+      current.setVoices(still.voices);
+      stillPending = false;
+    }
+    show(current, 55 / 30, x, y);
+  }
+
+  function findStripSource() {
+    stripSource = undefined;
+    if (noHover.matches) {
+      for (let i = first; i < last; i++) {
+        if (heard.has(anchors[i])) continue;
+        stripSource = anchors[i];
+        break;
+      }
+    }
+  }
+
+  function measure(current: FieldEngine) {
+    const bounds = band.getBoundingClientRect();
+    let moved = false;
+    if (page) {
+      const x = scrollX, y = scrollY;
+      for (const [link, { row, hero, anchor }] of sources) {
+        hero.x = bounds.left + x + Number(link.dataset.fx) * bounds.width;
+        hero.y = bounds.top + y + Number(link.dataset.fy) * bounds.height;
+        const left = Math.max(6, link.getBoundingClientRect().left + x - 16);
+        const rect = row.getBoundingClientRect();
+        const center = rect.top + y + rect.height / 2;
+        moved ||= anchor.x !== left || anchor.y !== center;
+        anchor.x = left;
+        anchor.y = center;
+      }
+      viewportHeight = innerHeight;
+      stripY = NaN;
+    }
+    const changed = current.resize(bounds);
+    if (!motion.matches && (moved || changed)) current.setVoices(score.voices);
+    stillPending ||= changed;
+    needsDraw ||= changed;
+    resized = false;
+  }
+
+  function queueFrame() {
+    if (!frame && engine && eligible() && dataset.field !== "css") {
+      clearTimeout(wakeTimer);
+      frame = requestAnimationFrame(animate);
+    }
+  }
+
+  function animatePage(current: FieldEngine, now: number) {
+    frame = 0;
+    const x = scrollX, y = scrollY;
+    if (motion.matches) {
+      renderStill(current, x, y);
+      return;
+    }
+
+    // A wake after a long idle still samples the first scroll step at frame scale.
+    const fast = Math.abs(y - lastY) * 1000 > SCROLL_SPEED_LIMIT * Math.min(34, now - lastFrame);
+    lastY = y;
+    lastFrame = now;
+
+    if (!visible && stripY !== y) {
+      stripY = y;
+      const top = y + viewportHeight * (1 - STRIP_FRACTION) / 2;
+      const bottom = top + viewportHeight * STRIP_FRACTION;
+      first = 0;
+      while (first < anchors.length && anchors[first].y < top) first++;
+      last = first;
+      while (last < anchors.length && anchors[last].y <= bottom) last++;
+      for (const source of heard) {
+        if (source.y < top || source.y > bottom) heard.delete(source);
+      }
+      findStripSource();
+    }
+
+    const time = fieldTime(now);
+    const canIdle = visible ? settings.length > 0 : first < last;
+    const canEnter = !visible && stripSource !== undefined;
+    let changed = score.prune(time);
+    if (!fast) {
+      if (canEnter && time >= nextStrip) {
+        score.enterStrip(stripSource!, time);
+        heard.add(stripSource!);
+        nextStrip = time + STRIP_SPACING;
+        findStripSource();
+        changed = true;
+      } else if (canIdle && time >= score.nextIdle) {
+        score.tick(time, visible ? undefined : anchors, first, last);
+        changed = true;
+      }
+    }
+    if (changed) current.setVoices(score.voices);
+
+    const alive = score.voices.length > 0;
+    if (alive || running || changed || needsDraw) show(current, time, x, y);
+    setRunning(alive);
+    if (alive || fast) {
+      frame = requestAnimationFrame(animate);
+    } else {
+      const due = Math.min(canIdle ? score.nextIdle : Infinity, canEnter ? nextStrip : Infinity);
+      if (Number.isFinite(due)) wakeTimer = window.setTimeout(queueFrame, Math.max(0, (due - time) * 1000));
+    }
   }
 
   function animate(now: number) {
     const current = engine!;
+    if (page) {
+      animatePage(current, now);
+      return;
+    }
     const time = fieldTime(now);
     if (time >= score.nextIdle) {
       score.tick(time);
       current.setVoices(score.voices);
     }
-    if (show(current, time)) frame = requestAnimationFrame(animate);
+    show(current, time);
+    frame = requestAnimationFrame(animate);
   }
 
   async function initialise() {
     if (!ready || lost || compiling) return;
     let candidate: FieldEngine | undefined;
     try {
-      candidate = createFieldEngine(canvas);
+      candidate = createFieldEngine(canvas, band, page);
       compiling = candidate;
       if (motion.matches) await document.fonts.ready;
       if (compiling !== candidate) return;
       await candidate.compile();
       if (compiling !== candidate) return;
-      candidate.resize();
-      resized = false;
-      if (!motion.matches) candidate.setVoices(score.voices);
+      measure(candidate);
       engine = candidate;
     } catch {
       if (candidate && compiling === candidate) candidate.dispose();
@@ -161,17 +292,16 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     if (dataset.field === "css") return;
 
     try {
-      if (resized) {
-        stillPending = engine.resize() || stillPending;
-        resized = false;
-      }
-      if (motion.matches) {
+      if (resized) measure(engine);
+      if (page) {
+        if (!motion.matches || stillPending) queueFrame();
+      } else if (motion.matches) {
         stop();
         if (stillPending) renderStill(engine);
       } else if (!frame) {
         startedAt = performance.now();
         frame = requestAnimationFrame(animate);
-        dataset.fieldRunning = "1";
+        setRunning(true);
       }
     } catch {
       fallback();
@@ -189,13 +319,14 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   function sourceAt(target: EventTarget | null) {
     if (!(target instanceof Element)) return;
     const link = target.closest(".md-index-row")?.querySelector<HTMLAnchorElement>("a[data-source]");
-    if (link) return sources.get(link);
+    if (link) return sources.get(link)?.anchor;
   }
 
   function select(source: FieldSource | undefined) {
     selected = source;
     if (!motion.matches && score.select(source, fieldTime(performance.now()))) {
       engine?.setVoices(score.voices);
+      queueFrame();
     }
   }
 
@@ -224,21 +355,38 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     if (event.pointerType !== "touch") return;
     const source = sourceAt(event.target);
     if (!source || motion.matches) return;
-    const time = fieldTime(performance.now());
-    const pressed = score.select(source, time);
-    const released = score.select(selected, time + 0.25);
-    if (pressed || released) engine?.setVoices(score.voices);
+    score.pulse(source, fieldTime(performance.now()));
+    engine?.setVoices(score.voices);
+    queueFrame();
   }, options);
 
   const intersection = new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= 0.1;
-    update();
+    if (page) {
+      stripY = NaN;
+      if (visible) heard.clear();
+      if (!motion.matches) queueFrame();
+    } else {
+      update();
+    }
   }, { threshold: 0.1 });
   intersection.observe(band);
 
   const size = new ResizeObserver(onResize);
   size.observe(band);
   size.observe(band.querySelector(".md-statement")!);
+  if (index) {
+    size.observe(index);
+    void document.fonts.ready.then(() => {
+      if (!events.signal.aborted) onResize();
+    });
+    window.addEventListener("scroll", queueFrame, { ...options, passive: true });
+    noHover.addEventListener("change", () => {
+      stripY = NaN;
+      heard.clear();
+      if (!motion.matches) queueFrame();
+    }, options);
+  }
   window.addEventListener("resize", onResize, options);
   document.addEventListener("visibilitychange", update, options);
   motion.addEventListener("change", () => {
@@ -246,10 +394,11 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     pausedTime = 0;
     score = createScore(settings);
     if (!motion.matches) {
-      score.select(selected, 0);
+      score.select(selected, fieldTime(performance.now()));
       engine?.setVoices(score.voices);
     }
     stillPending = true;
+    needsDraw = true;
     update();
   }, options);
   canvas.addEventListener("webglcontextlost", (event) => {
@@ -294,7 +443,8 @@ export default function FieldCanvas({ sources }: { sources?: FieldSource[] }) {
   const initialSources = useRef(sources);
   useEffect(() => {
     const element = host.current;
-    const band = element?.closest<HTMLElement>(".md-band");
+    const band = element?.closest<HTMLElement>(".md-band") ??
+      element?.nextElementSibling as HTMLElement | undefined;
     const index = element?.closest(".md")?.querySelector<HTMLElement>("#index");
     if (element && band && (index || initialSources.current)) {
       return mountField(element, band, index, initialSources.current);

@@ -2,9 +2,11 @@ import { IDLE_LEVEL, type FieldVoices } from "./field-score";
 import { BANK_SIZE, fragmentShader, vertexShader } from "./field-shaders";
 
 const DPR_CAP = 2;
+const PIXEL_CAP = 2_900_000;
+const PAGE_CAP = 0.35;
 const OPEN_SPAN = 1_000_000;
 
-export function createFieldEngine(canvas: HTMLCanvasElement) {
+export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, page: boolean) {
   const attributes = {
     antialias: false, alpha: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true,
   };
@@ -34,11 +36,13 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
     dispose();
     throw new Error("Could not allocate WebGL resources");
   }
-  const band = canvas.closest(".md-band")!;
   const statement = band.querySelector(".md-statement")!;
   let timeUniform: WebGLUniformLocation | null;
   let resolutionUniform: WebGLUniformLocation | null;
   let gridUniform: WebGLUniformLocation | null;
+  let viewportUniform: WebGLUniformLocation | null;
+  let originUniform: WebGLUniformLocation | null;
+  let bandUniform: WebGLUniformLocation | null;
   let quietUniform: WebGLUniformLocation | null;
   let sourceUniform: WebGLUniformLocation | null;
   let spanUniform: WebGLUniformLocation | null;
@@ -49,14 +53,14 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
   let width = 0;
   let height = 0;
   let ratio = 0;
-  let quiet: number[] = [];
+  let geometry: number[] = [];
 
   return {
     mode: "glsl" as const,
     async compile() {
       const parallel = gl.getExtension("KHR_parallel_shader_compile");
       gl.shaderSource(vertex, vertexShader);
-      gl.shaderSource(fragment, fragmentShader);
+      gl.shaderSource(fragment, page ? "#define FIELD_PAGE\n" + fragmentShader : fragmentShader);
       gl.compileShader(vertex);
       gl.compileShader(fragment);
       gl.attachShader(program, vertex);
@@ -82,40 +86,60 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
       timeUniform = gl.getUniformLocation(program, "uTime");
       resolutionUniform = gl.getUniformLocation(program, "uResolution");
       gridUniform = gl.getUniformLocation(program, "uGrid");
+      viewportUniform = gl.getUniformLocation(program, "uViewport");
+      originUniform = gl.getUniformLocation(program, "uOrigin");
+      bandUniform = gl.getUniformLocation(program, "uBand");
       quietUniform = gl.getUniformLocation(program, "uQuiet");
       sourceUniform = gl.getUniformLocation(program, "uSource[0]");
       spanUniform = gl.getUniformLocation(program, "uSpan[0]");
       countUniform = gl.getUniformLocation(program, "uCount");
       const style = getComputedStyle(band);
-      for (const [token, name] of [["--color-bg", "uGround"], ["--color-text", "uLight"]]) {
+      function colour(token: string) {
         const rgb = Number.parseInt(style.getPropertyValue(token).trim().slice(1), 16);
-        gl.uniform3f(gl.getUniformLocation(program, name), (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
+        return [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255];
       }
+      const ground = colour("--color-bg");
+      const deep = colour("--color-accent-deep");
+      const cap = page ? PAGE_CAP : 0;
+      // Round the limit down so the 8-bit buffer cannot round a channel above it.
+      const ceiling = ground.map((channel, i) => Math.floor(channel + (deep[i] - channel) * cap));
+      for (const [name, rgb] of [["uGround", ground], ["uLight", colour("--color-text")], ["uDeep", deep], ["uCeiling", ceiling]] as const) {
+        gl.uniform3f(gl.getUniformLocation(program, name), rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
+      }
+      gl.uniform1f(gl.getUniformLocation(program, "uCap"), cap);
       gl.uniform1f(gl.getUniformLocation(program, "uIdleLevel"), IDLE_LEVEL);
     },
-    resize() {
-      const bounds = band.getBoundingClientRect();
+    resize(bounds: DOMRect) {
       const text = statement.getBoundingClientRect();
-      const dpr = Math.min(devicePixelRatio, DPR_CAP);
-      const nextQuiet = [
+      const viewport = page ? canvas.parentElement!.getBoundingClientRect() : bounds;
+      const dpr = Math.min(devicePixelRatio, DPR_CAP,
+        page ? Math.sqrt(PIXEL_CAP / (viewport.width * viewport.height)) : Infinity);
+      const x = page ? scrollX : 0, y = page ? scrollY : 0;
+      const bandBox = [bounds.left + x, bounds.top + y, bounds.width, bounds.height];
+      const quiet = page ? [text.left + x, text.top + y, text.right + x, text.bottom + y] : [
         (text.left - bounds.left) / bounds.width, (bounds.bottom - text.bottom) / bounds.height,
         (text.right - bounds.left) / bounds.width, (bounds.bottom - text.top) / bounds.height,
       ];
-      const quietChanged = nextQuiet.some((value, i) => value !== quiet[i]);
-      if (quietChanged) {
-        quiet = nextQuiet;
-        gl.uniform4fv(quietUniform, quiet);
-      }
-      if (width === bounds.width && height === bounds.height && ratio === dpr) return quietChanged;
+      const nextGeometry = [viewport.width, viewport.height, dpr, ...bandBox.slice(page ? 0 : 2), ...quiet];
+      if (nextGeometry.every((value, i) => value === geometry[i])) return false;
+      geometry = nextGeometry;
 
-      ({ width, height } = bounds);
-      ratio = dpr;
-      canvas.width = Math.floor(width * ratio);
-      canvas.height = Math.floor(height * ratio);
-      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      gl.uniform2f(resolutionUniform, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      const cell = Math.max(3, Math.sqrt(width * height / 83000));
-      gl.uniform2f(gridUniform, Math.max(1, Math.floor(width / cell)), Math.max(1, Math.floor(height / cell)));
+      if (page) {
+        gl.uniform4fv(bandUniform, bandBox);
+      }
+      gl.uniform4fv(quietUniform, quiet);
+
+      if (width !== viewport.width || height !== viewport.height || ratio !== dpr) {
+        ({ width, height } = viewport);
+        ratio = dpr;
+        canvas.width = Math.floor(width * ratio);
+        canvas.height = Math.floor(height * ratio);
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        gl.uniform2f(resolutionUniform, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        gl.uniform2f(viewportUniform, width, height);
+      }
+      const cell = Math.max(3, Math.sqrt(bounds.width * bounds.height / 83000));
+      gl.uniform2f(gridUniform, Math.max(1, Math.floor(bounds.width / cell)), Math.max(1, Math.floor(bounds.height / cell)));
       return true;
     },
     setVoices(voices: FieldVoices) {
@@ -130,11 +154,10 @@ export function createFieldEngine(canvas: HTMLCanvasElement) {
       }
       gl.uniform1i(countUniform, voices.length);
     },
-    draw(time: number) {
-      if (gl.isContextLost()) return false;
+    draw(time: number, x = 0, y = 0) {
       gl.uniform1f(timeUniform, time - epoch);
+      if (page) gl.uniform2f(originUniform, x, y);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      return true;
     },
     dispose,
   };
