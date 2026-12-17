@@ -231,7 +231,7 @@ export const works: Work[] = [
     enTodo: "context: Unresolved programme LG 융합예술영재." },
 ];
 
-export const publicWorks = works.filter((work) => work.verified && !work.needsConfirm);
+export const publicWorks = works.filter((work) => work.verified);
 
 const featuredOrder = [
   "so-moon",
