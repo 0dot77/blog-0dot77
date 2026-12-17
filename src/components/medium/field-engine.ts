@@ -4,6 +4,7 @@ import { BANK_SIZE, fragmentShader, vertexShader } from "./field-shaders";
 const DPR_CAP = 2;
 const PIXEL_CAP = 2_900_000;
 const PAGE_CAP = 0.35;
+const BAND_TINT = 0.6;
 const OPEN_SPAN = 1_000_000;
 
 export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, page: boolean) {
@@ -107,6 +108,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
         gl.uniform3f(gl.getUniformLocation(program, name), rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
       }
       gl.uniform1f(gl.getUniformLocation(program, "uCap"), cap);
+      gl.uniform1f(gl.getUniformLocation(program, "uTint"), BAND_TINT);
       gl.uniform1f(gl.getUniformLocation(program, "uIdleLevel"), IDLE_LEVEL);
     },
     resize(bounds: DOMRect) {

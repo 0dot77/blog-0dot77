@@ -31,6 +31,7 @@ export const fragmentShader = `
   uniform vec3 uDeep;
   uniform vec3 uCeiling;
   uniform float uCap;
+  uniform float uTint;
   uniform float uIdleLevel;
   uniform vec4 uSource[${BANK_SIZE}];
   uniform vec2 uSpan[${BANK_SIZE}];
@@ -73,7 +74,9 @@ export const fragmentShader = `
     luminance *= quiet;
 
     // The tokens are already in display space.
-    vec3 colour = mix(uGround, uLight, clamp(luminance, 0.0, 1.0));
+    vec3 hue = uDeep / max(uDeep.r, max(uDeep.g, uDeep.b));
+    vec3 light = uLight * mix(vec3(1.0), hue, uTint * tone);
+    vec3 colour = mix(uGround, light, clamp(luminance, 0.0, 1.0));
 #ifdef FIELD_PAGE
     if (fade < 1.0) {
       float deep = uCap * tone * (1.0 - fade);

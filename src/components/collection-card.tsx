@@ -22,7 +22,7 @@ export default function CollectionCard({ item }: { item: CollectionItem }) {
 
   if (item.platform === "instagram") {
     return (
-      <div className="bg-surface border border-border rounded-lg overflow-hidden hover:border-teal/30 transition-colors">
+      <div className="bg-surface border border-border rounded-lg overflow-hidden hover:border-accent-deep hover:ring-1 hover:ring-accent-deep transition-colors">
         <InstagramEmbed url={item.url} />
       </div>
     );
@@ -33,7 +33,7 @@ export default function CollectionCard({ item }: { item: CollectionItem }) {
       href={item.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="block bg-surface border border-border rounded-lg overflow-hidden hover:border-teal/30 transition-colors group"
+      className="block bg-surface border border-border rounded-lg overflow-hidden hover:border-accent-deep hover:ring-1 hover:ring-accent-deep transition-colors group"
     >
       {showImage ? (
         <div className="aspect-[16/9] overflow-hidden">
@@ -65,7 +65,7 @@ export default function CollectionCard({ item }: { item: CollectionItem }) {
             {item.date}
           </span>
         </div>
-        <h2 className="text-sm font-medium text-text group-hover:text-teal transition-colors mb-1">
+        <h2 className="text-sm font-medium text-text group-hover:text-accent-light transition-colors mb-1">
           {item.title}
         </h2>
         {item.description && (

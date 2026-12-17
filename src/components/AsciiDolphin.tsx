@@ -97,14 +97,14 @@ export default function AsciiDolphin() {
       const facingLeft = Math.cos(angle) < 0;
       const flip = facingLeft ? "" : "scaleX(-1)";
 
-      // Color: interpolate from text-secondary to teal based on mouse distance
+      // Color: interpolate from text-secondary to accent based on mouse distance
       const dx = mouseX - x;
       const dy = mouseY - y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       const t = Math.max(0, 1 - dist / FILL_DISTANCE);
-      const r = Math.round(136 + (94 - 136) * t);
-      const g = Math.round(136 + (168 - 136) * t);
-      const b = Math.round(160 + (168 - 160) * t);
+      const r = Math.round(136 + (145 - 136) * t);
+      const g = Math.round(136 + (163 - 136) * t);
+      const b = Math.round(160 + (192 - 160) * t);
       el.style.color = `rgb(${r},${g},${b})`;
 
       el.style.transform = `translate(${x}px, ${y + bob}px) ${flip}`;

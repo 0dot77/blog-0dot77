@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { entryFilters, getBlogEntries, getBlogFilters } from "@/lib/blog-feed";
 import { ContactSheet } from "./contact-sheet";
+import { FilterStrip } from "./filter-strip";
 
 export function FeedList({ selected }: { selected?: string }) {
   const entries = getBlogEntries("ko").filter((entry) =>
@@ -12,7 +13,7 @@ export function FeedList({ selected }: { selected?: string }) {
   return (
     <main className="bf-list">
       <h1 className="sr-only">Blog</h1>
-      <nav className="bf-filters" aria-label="기록 필터">
+      <FilterStrip>
         <Link href="/blog" aria-current={!selected ? "page" : undefined}>전체</Link>
         {filters.map(({ key, label }) => (
           <Link
@@ -24,7 +25,7 @@ export function FeedList({ selected }: { selected?: string }) {
             {label}
           </Link>
         ))}
-      </nav>
+      </FilterStrip>
       <ContactSheet
         key={listPath}
         path={listPath}

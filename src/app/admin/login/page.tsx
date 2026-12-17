@@ -36,7 +36,7 @@ export default function AdminLogin() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
-          className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-text placeholder:text-text-secondary focus:outline-none focus:border-teal"
+          className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-text placeholder:text-text-secondary focus:border-accent"
           autoFocus
         />
         {error && (
@@ -44,7 +44,7 @@ export default function AdminLogin() {
         )}
         <button
           type="submit"
-          className="w-full bg-teal/10 border border-teal/30 text-teal rounded-lg px-4 py-2.5 text-sm font-(family-name:--font-mono) hover:bg-teal/20 transition-colors"
+          className="w-full bg-accent/10 border border-accent/30 text-accent rounded-lg px-4 py-2.5 text-sm font-(family-name:--font-mono) hover:bg-accent/20 transition-colors"
         >
           Login
         </button>

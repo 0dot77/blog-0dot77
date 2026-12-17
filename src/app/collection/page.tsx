@@ -22,7 +22,7 @@ export default async function CollectionPage() {
           </h1>
           <Link
             href="/"
-            className="font-(family-name:--font-mono) text-xs text-text-secondary hover:text-teal transition-colors"
+            className="font-(family-name:--font-mono) text-xs text-text-secondary hover:text-accent-light transition-colors"
           >
             &larr; Home
           </Link>
