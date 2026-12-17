@@ -1,8 +1,6 @@
 import type { MetadataRoute } from "next";
 import { publicWorks } from "@/data/works";
-import { getAllPosts, type Lang } from "@/lib/blog";
-
-const LANGS: Lang[] = ["ko", "en"];
+import { blogLanguages, getBlogEntries } from "@/lib/blog-feed";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [
@@ -16,12 +14,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  for (const lang of LANGS) {
-    const posts = getAllPosts(lang);
+  for (const lang of blogLanguages) {
+    const posts = getBlogEntries(lang);
     for (const post of posts) {
       entries.push({
         url: `https://0dot77.com/blog/${lang}/${post.slug}`,
-        lastModified: post.date,
+        lastModified: post.publishedTime,
       });
     }
   }

@@ -35,20 +35,20 @@ function afterPaintAndIdle(load: () => void) {
   };
 }
 
-function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement) {
+function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement | null | undefined, bandSources?: FieldSource[]) {
   const canvas = document.createElement("canvas");
   canvas.hidden = true;
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
 
   const sources = new Map<HTMLAnchorElement, FieldSource>();
-  for (const link of index.querySelectorAll<HTMLAnchorElement>("a[data-source]")) {
+  for (const link of index?.querySelectorAll<HTMLAnchorElement>("a[data-source]") ?? []) {
     sources.set(link, {
       x: Number(link.dataset.fx), y: Number(link.dataset.fy), wavelength: Number(link.dataset.fl),
     });
   }
 
-  const settings = [...sources.values()];
+  const settings = index ? [...sources.values()] : bandSources!;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const { dataset } = document.documentElement;
   const events = new AbortController();
@@ -210,7 +210,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
     if (!motion.matches) score.select(source, tick / HZ);
   }
 
-  index.addEventListener("pointerover", (event) => {
+  index?.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
     const source = sourceAt(event.target);
     if (source && source !== pointer) {
@@ -218,20 +218,20 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
       select(source);
     }
   }, options);
-  index.addEventListener("pointerout", (event) => {
+  index?.addEventListener("pointerout", (event) => {
     if (event.pointerType === "touch" || sourceAt(event.target) !== pointer) return;
     pointer = sourceAt(event.relatedTarget);
     select(pointer ?? focus);
   }, options);
-  index.addEventListener("focusin", (event) => {
+  index?.addEventListener("focusin", (event) => {
     focus = sourceAt(event.target);
     select(focus ?? pointer);
   }, options);
-  index.addEventListener("focusout", (event) => {
+  index?.addEventListener("focusout", (event) => {
     focus = sourceAt(event.relatedTarget);
     select(focus ?? pointer);
   }, options);
-  index.addEventListener("pointerdown", (event) => {
+  index?.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "touch") return;
     const source = sourceAt(event.target);
     if (!source || motion.matches) return;
@@ -301,13 +301,16 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement)
   };
 }
 
-export default function FieldCanvas() {
+export default function FieldCanvas({ sources }: { sources?: FieldSource[] }) {
   const host = useRef<HTMLDivElement>(null);
+  const initialSources = useRef(sources);
   useEffect(() => {
     const element = host.current;
     const band = element?.closest<HTMLElement>(".md-band");
     const index = element?.closest(".md")?.querySelector<HTMLElement>("#index");
-    if (element && band && index) return mountField(element, band, index);
+    if (element && band && (index || initialSources.current)) {
+      return mountField(element, band, index, initialSources.current);
+    }
   }, []);
   return <div className="md-field" ref={host} aria-hidden="true" />;
 }

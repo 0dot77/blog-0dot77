@@ -9,6 +9,8 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import remarkMark from "./remark-mark";
 import remarkLinkCard from "./remark-link-card";
+import { visit } from "unist-util-visit";
+import type { Root } from "hast";
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -70,22 +72,35 @@ export function buildMarkdown(frontmatter: { title: string; date: string; descri
   return `---\ntitle: "${escape(frontmatter.title)}"\ndate: "${escape(frontmatter.date)}"\ndescription: "${escape(frontmatter.description)}"\n---\n\n${content}`;
 }
 
-export async function getPostBySlug(slug: string, lang: Lang = "ko"): Promise<Post | null> {
-  const filePath = path.join(blogDir(lang), `${slug}.md`);
-  if (!fs.existsSync(filePath)) return null;
-
-  const raw = fs.readFileSync(filePath, "utf-8");
-  const { data, content } = matter(raw);
-
+export async function renderPostBody(content: string, imageBase?: string): Promise<string> {
   const result = await unified()
     .use(remarkParse)
     .use(remarkMark)
     .use(remarkLinkCard)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
+    .use(() => (tree: Root) => {
+      if (!imageBase) return;
+      visit(tree, "element", ({ tagName, properties }) => {
+        const src = properties.src;
+        if (tagName === "img" && typeof src === "string" && src && !/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(src)) {
+          properties.src = `${imageBase}/${src}`;
+        }
+      });
+    })
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeStringify)
     .process(content);
+
+  return String(result);
+}
+
+export async function getPostBySlug(slug: string, lang: Lang = "ko"): Promise<Post | null> {
+  const filePath = path.join(blogDir(lang), `${slug}.md`);
+  if (!fs.existsSync(filePath)) return null;
+
+  const raw = fs.readFileSync(filePath, "utf-8");
+  const { data, content } = matter(raw);
 
   return {
     slug,
@@ -95,6 +110,6 @@ export async function getPostBySlug(slug: string, lang: Lang = "ko"): Promise<Po
     description: data.description ?? "",
     thumbnail: data.thumbnail,
     content,
-    html: String(result),
+    html: await renderPostBody(content),
   };
 }
