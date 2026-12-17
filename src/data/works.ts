@@ -1,4 +1,4 @@
-// Public works follow the 2026-11-27 CV in order: 25 projects, then 11 earlier shows.
+// Source order follows the 2026-11-27 CV: 25 projects, then 11 earlier shows.
 // Values the CV marks as needing confirmation are omitted from display fields and described in todo.
 // Context lines come from the February 2026 about page (49c7d4d). The site never renders needsConfirm or todo.
 
@@ -213,7 +213,7 @@ export const works: Work[] = [
     role: "Web Artist", tech: [], verified: true,
     en: { venue: "Korea National University of Arts Art Collider Lab" } },
 
-  // Not in the CV lists: hidden (noindex, not linked, not in the sitemap). Routes stay.
+  // These records are kept out of the public site.
   {
     slug: "so-moon", title: "소문 (So-Moon)", year: 2026, role: null,
     tech: ["Meta Quest MR/VR", "Rail", "Walkman"],
@@ -231,7 +231,7 @@ export const works: Work[] = [
     enTodo: "context: Unresolved programme LG 융합예술영재." },
 ];
 
-export const publicWorks = works.filter((work) => work.verified);
+export const publicWorks = works.filter((work) => work.verified && !work.needsConfirm);
 
 const featuredOrder = [
   "so-moon",
@@ -251,7 +251,7 @@ function featuredRank(slug: string) {
   return index === -1 ? featuredOrder.length : index;
 }
 
-export const featuredWorks = works
+export const featuredWorks = publicWorks
   .filter((work) => work.featured)
   .sort((a, b) => featuredRank(a.slug) - featuredRank(b.slug));
 

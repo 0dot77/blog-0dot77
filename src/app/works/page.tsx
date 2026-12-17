@@ -21,27 +21,30 @@ export default function WorksPage() {
     <Portfolio current="works">
       <main>
         <Band index />
-        <div className="md-edge md-section md-text-grid" id="index">
-          <h1 className="md-section-title">Index</h1>
+        <div className="md-edge" id="index">
+          <h1>Index</h1>
           <div className="md-index">
             {[...years].map(([year, group]) => (
               <div className="md-year-group" key={year ?? "undated"}>
                 {group.map((work, i) => {
                   const { x, y, wavelength } = getFieldSource(work);
-                  const context = english(work.context, work.en?.context) ?? english(work.venue, work.en?.venue);
-                  const note = english(work.note, work.en?.note);
-                  const role = english(work.role, work.en?.role);
+                  // Full credits, including the collaborators in parentheses, stay on the work page.
+                  const role = english(work.role, work.en?.role)?.split(" (")[0];
                   return (
                     <div className="md-index-row" key={work.slug}>
-                      <span className={i === 0 ? "md-index-year" : "md-index-year md-year-repeat"}>{year ?? "—"}</span>
-                      <div className="md-index-work">
-                        <Link href={`/works/${work.slug}`} lang={hasHangul(work.title) ? "ko" : undefined} data-source={work.slug} data-fx={x} data-fy={y} data-fl={wavelength}>
-                          {work.title}
-                        </Link>
-                        {note && !context?.includes(note) && <p className="md-small"><KoreanNames text={note} /></p>}
-                      </div>
+                      <span className="md-index-year">{i === 0 && (year ?? "—")}</span>
+                      <Link
+                        className="md-index-work"
+                        href={`/works/${work.slug}`}
+                        lang={hasHangul(work.title) ? "ko" : undefined}
+                        data-source={work.slug}
+                        data-fx={x}
+                        data-fy={y}
+                        data-fl={wavelength}
+                      >
+                        {work.title}
+                      </Link>
                       <p className="md-index-role"><KoreanNames text={role} /></p>
-                      {context && <p className="md-index-context md-secondary"><KoreanNames text={context} /></p>}
                     </div>
                   );
                 })}
@@ -50,7 +53,6 @@ export default function WorksPage() {
           </div>
         </div>
       </main>
-      <footer className="md-edge md-footer">© {new Date().getFullYear()} Taeyang Yoo</footer>
     </Portfolio>
   );
 }

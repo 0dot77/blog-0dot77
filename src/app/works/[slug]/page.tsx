@@ -3,32 +3,31 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { KoreanNames } from "@/components/medium/korean-names";
 import { Portfolio } from "@/components/medium/portfolio";
-import { fields, getConnectedWorks, getWorkFields, publicWorks, works } from "@/data/works";
+import { fields, getConnectedWorks, getWorkFields, publicWorks } from "@/data/works";
 import { english, hasHangul } from "@/lib/english";
 
 type WorkPageProps = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return works.map(({ slug }) => ({ slug }));
+  return publicWorks.map(({ slug }) => ({ slug }));
+}
+
+function getPublicWork(slug: string) {
+  const work = publicWorks.find((entry) => entry.slug === slug);
+  if (!work) notFound();
+  return work;
 }
 
 export async function generateMetadata({ params }: WorkPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const work = works.find((entry) => entry.slug === slug);
-  if (!work) notFound();
-  return {
-    title: `${work.title} — 0dot77`,
-    ...(!work.verified && { robots: { index: false, follow: false } }),
-  };
+  const work = getPublicWork((await params).slug);
+  return { title: `${work.title} — 0dot77` };
 }
 
 export default async function WorkPage({ params }: WorkPageProps) {
-  const { slug } = await params;
-  const work = works.find((entry) => entry.slug === slug);
-  if (!work) notFound();
+  const work = getPublicWork((await params).slug);
 
-  const workFields = work.verified ? getWorkFields(work) : [];
-  const connected = work.verified ? getConnectedWorks(work) : [];
+  const workFields = getWorkFields(work);
+  const connected = getConnectedWorks(work);
   const index = publicWorks.indexOf(work);
   const previous = index > 0 ? publicWorks[index - 1] : undefined;
   const next = index >= 0 ? publicWorks[index + 1] : undefined;

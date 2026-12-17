@@ -1,22 +1,16 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono } from "next/font/google";
 import AsciiDolphin from "@/components/AsciiDolphin";
 import "./globals.css";
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
-});
+const description = "Taeyang Yoo, Technical Director. I make tools for artists. I make art with tools.";
 
 export const metadata: Metadata = {
   title: "Taeyang Yoo — 0dot77",
-  description:
-    "Media Artist, Developer, Technical Director. I make tools for artists. I make art with tools. 교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.",
+  description,
   metadataBase: new URL("https://0dot77.com"),
   openGraph: {
     title: "Taeyang Yoo — 0dot77",
-    description:
-      "Media Artist, Developer, Technical Director. I make tools for artists. I make art with tools. 교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.",
+    description,
     url: "https://0dot77.com",
     siteName: "0dot77",
     locale: "en_US",
@@ -32,12 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link
-          rel="stylesheet"
-          as="style"
-          crossOrigin="anonymous"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
-        />
+        <link rel="preload" href="/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link
           rel="alternate"
           type="application/rss+xml"
@@ -51,7 +40,7 @@ export default function RootLayout({
           href="/feed/en"
         />
       </head>
-      <body className={`${jetbrainsMono.variable} antialiased`}>
+      <body className="antialiased">
         {children}
         <AsciiDolphin />
       </body>

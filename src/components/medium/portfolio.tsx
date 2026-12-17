@@ -17,7 +17,7 @@ export function PortfolioNav({ current }: { current?: PortfolioPage }) {
 
 export function Portfolio({ current, blog = false, children }: { current?: PortfolioPage; blog?: boolean; children: ReactNode }) {
   return (
-    <div className={blog ? "md md-blog" : current ? `md md-${current}-page` : "md"}>
+    <div className={blog ? "md md-blog" : current ? `md md-archive md-${current}-page` : "md"}>
       <header className="md-edge md-header">
         <Link href="/">Taeyang Yoo</Link>
         <PortfolioNav current={blog ? "blog" : current} />

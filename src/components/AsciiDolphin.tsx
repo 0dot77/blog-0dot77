@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSelectedLayoutSegment } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const FRAMES = [
   `     .--
@@ -25,15 +26,11 @@ const FILL_DISTANCE = 300;
 
 export default function AsciiDolphin() {
   const ref = useRef<HTMLPreElement>(null);
-  const [mounted, setMounted] = useState(false);
+  const segment = useSelectedLayoutSegment();
+  const visible = segment === "collection" || segment === "admin";
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted || !ref.current) return;
+    if (!visible || !ref.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const el = ref.current;
     let mouseX = -9999;
@@ -126,9 +123,9 @@ export default function AsciiDolphin() {
       cancelAnimationFrame(rafId);
       window.removeEventListener("mousemove", onMouseMove);
     };
-  }, [mounted]);
+  }, [visible]);
 
-  if (!mounted) return null;
+  if (!visible) return null;
 
   return (
     <pre
@@ -138,7 +135,7 @@ export default function AsciiDolphin() {
       style={{
         opacity: 0,
         color: "var(--color-text-secondary)",
-        fontFamily: "var(--font-jetbrains)",
+        fontFamily: "var(--font-sans)",
       }}
     >
       {FRAMES[0]}
