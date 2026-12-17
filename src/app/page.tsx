@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { Band } from "@/components/medium/band";
 import { Portfolio } from "@/components/medium/portfolio";
 import { getFieldSource } from "@/data/field";
-import { collection, contacts, education, fields, lectures, skills, tdCli, workshops, publicWorks, type Work } from "@/data/works";
+import { collection, contacts, education, fields, publicWorks, skills, tdCli, teaching, type Work } from "@/data/works";
 
-function InformationRow({ label, children }: { label: string; children: ReactNode }) {
+function InformationRow({ id, label, children }: { id?: string; label: string; children: ReactNode }) {
   return (
-    <div className="md-information-row">
+    <div className="md-information-row" id={id}>
       <h3>{label}</h3>
       <div className="md-information-content">{children}</div>
     </div>
@@ -20,6 +20,16 @@ export default function Home() {
     const group = years.get(work.year);
     if (group) group.push(work);
     else years.set(work.year, [work]);
+  }
+
+  const school = "한국예술종합학교";
+  const courses = new Map<string, { title: string; org: string; years: Set<number> }>();
+  for (const { course, title, org, year } of teaching) {
+    if (!course) continue;
+    const key = JSON.stringify([title, org]);
+    const entry = courses.get(key);
+    if (entry) entry.years.add(year);
+    else courses.set(key, { title, org, years: new Set([year]) });
   }
 
   return (
@@ -35,20 +45,14 @@ export default function Home() {
             <p><Link href={collection.href}>{collection.label}</Link></p>
             <p className="md-secondary">{collection.description}</p>
           </section>
-          {([
-            ["md-teaching-title", "Teaching", lectures],
-            ["md-workshops-title", "Workshops", workshops],
-          ] as const).map(([id, label, entries]) => (
-            <section key={id} aria-labelledby={id}>
-              <h2 className="md-section-title" id={id}>{label}</h2>
-              {entries.map(({ title, org, period }, i) => (
-                <div key={title}>
-                  {org !== entries[i - 1]?.org && <p className="md-secondary">{org}</p>}
-                  <p>{title} <span className="md-secondary">{period}</span></p>
-                </div>
-              ))}
-            </section>
-          ))}
+          <section aria-labelledby="md-teaching-title">
+            <h2 className="md-section-title" id="md-teaching-title">Teaching</h2>
+            <p className="md-secondary">{school}</p>
+            {[...courses].map(([key, { title, org, years }]) => (
+              <p key={key}>{title} <span className="md-secondary">{org.replace(`${school} `, "")} · {[...years].sort((a, b) => a - b).join(", ")}</span></p>
+            ))}
+            <p className="md-running"><Link href="#teaching">강의·워크숍 전체 {teaching.length}건</Link></p>
+          </section>
         </div>
         <section className="md-edge md-section md-text-grid" id="index" aria-labelledby="md-index-title">
           <h2 className="md-section-title" id="md-index-title">Index</h2>
@@ -57,9 +61,10 @@ export default function Home() {
               <div className="md-year-group" key={year ?? "undated"}>
                 {group.map((work, i) => {
                   const { x, y, wavelength } = getFieldSource(work);
+                  const context = work.context ?? work.venue;
                   return (
                     <div className="md-index-row" key={work.slug}>
-                      <span className={i === 0 ? "md-index-year" : "md-index-year md-year-repeat"}>{year}</span>
+                      <span className={i === 0 ? "md-index-year" : "md-index-year md-year-repeat"}>{year ?? "—"}</span>
                       <div className="md-index-work">
                         <Link href={`/works/${work.slug}`} data-source={work.slug} data-fx={x} data-fy={y} data-fl={wavelength}>
                           {work.title}
@@ -67,7 +72,7 @@ export default function Home() {
                         {work.note && !work.context?.includes(work.note) && <p className="md-small">{work.note}</p>}
                       </div>
                       <p className="md-index-role">{work.role}</p>
-                      {work.context && <p className="md-index-context md-secondary">{work.context}</p>}
+                      {context && <p className="md-index-context md-secondary">{context}</p>}
                     </div>
                   );
                 })}
@@ -85,6 +90,15 @@ export default function Home() {
                   <li key={label}><span lang="en">{label}</span><span className="md-small">{korean}</span></li>
                 ))}
               </ul>
+            </InformationRow>
+            <InformationRow label="Teaching" id="teaching">
+              {teaching.map(({ title, audience, org, period }) => (
+                <div className="md-information-entry" key={JSON.stringify([title, audience, org, period])}>
+                  <p>{title} <span className="md-small">{audience}</span></p>
+                  <p className="md-secondary">{org}</p>
+                  <p className="md-secondary">{period}</p>
+                </div>
+              ))}
             </InformationRow>
             <InformationRow label="Education">
               {education.map(({ title, detail }) => (

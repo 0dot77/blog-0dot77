@@ -285,7 +285,6 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
 @media (width >= 768px) {
   .md .md-activities > :first-child { grid-column: 1 / 4; }
   .md .md-activities > :nth-child(2) { grid-column: 4 / 9; }
-  .md .md-activities > :last-child { grid-column: 9 / -1; }
 }
 
 .md #index { padding-top: 4px; }

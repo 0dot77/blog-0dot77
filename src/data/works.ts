@@ -1,6 +1,5 @@
-// To add a work, append one object to the works array.
-// Fields, connections, field sources, the sitemap, and /works/[slug] are derived from it.
-// For unconfirmed facts, set verified: false and describe what needs checking in todo.
+// Public works follow the 2026-11-27 CV in order: 25 projects, then 11 earlier shows.
+// Values the CV marks as needing confirmation are omitted from display fields and described in todo.
 // Context lines come from the February 2026 about page (49c7d4d). The site never renders needsConfirm or todo.
 
 export function techKey(tech: string) {
@@ -21,8 +20,13 @@ export const fieldIds = Object.keys(fields) as Field[];
 export interface Work {
   slug: string;
   title: string;
-  year: number | null;
-  role: string | null;
+  year: number | null;   // null = the CV does not confirm the year
+  period?: string;       // exact dates, only where the CV gives them
+  form?: string;
+  venue?: string;
+  role: string | null;   // null = the CV does not confirm the credit
+  collaborators?: string;
+  scale?: string;
   tech: string[];
   note?: string;
   context?: string;
@@ -35,72 +39,156 @@ export interface Work {
 }
 
 export const works: Work[] = [
+  // 주요 프로젝트 · 작품 (CV order, 25)
+  { slug: "doldoldol", year: 2026, period: "2026. 10. 23. - 2026. 10. 25.", title: "돌돌돌", form: "XR 단체 퍼포먼스",
+    venue: "2026 성남 테크아트 페스티벌, 성남 탄천 다목적광장 (주최 성남시 · 주관 성남문화재단)",
+    role: null, scale: "Meta Quest 3 회차당 14대(예비 포함 28대) · 회차당 관객 14명", tech: [], verified: true, featured: true,
+    needsConfirm: true, todo: "역할 'XR 개발·기술 운영' — 크레딧 표기 확인 필요" },
+  { slug: "heg", year: 2026, period: "2026. 10. 23. - 2026. 10. 25.", title: "H.E.G (Happy Eco Garden)", form: "디지털 가든 〈공생 정원〉 인터랙티브 미디어월",
+    venue: "2026 성남 테크아트 페스티벌 디지털 가든 〈공생 정원〉 커먼존 B, 성남 탄천 (주최·주관 성남시 · 성남문화재단)",
+    role: "공동작가 (유태양 · 박지현 · 김인영)", collaborators: "YEPS (유태양 · 박지현 · 김인영)", tech: [], verified: true, featured: true },
+  { slug: "tapssaki", year: 2026, period: "2026. 11. 06. - 2026. 11. 13.", title: "탑쌓기", form: "패치웍스 PATCHWORKS · 참여형 사운드 설치",
+    venue: "〈모든예술31 성남〉 패치웍스 프로젝트, 성남아트센터 큐브미술관 1층 반달갤러리",
+    role: "공동작가 (김영일 · 유태양 · 한광우)", collaborators: "김영일 · 한광우", scale: "블록 50개", tech: [], verified: true },
+  { slug: "decisionscape", year: 2026, title: "디시전스케이프", form: "인터랙티브 도시 시뮬레이션",
+    role: "Unity Developer", tech: [], verified: true,
+    needsConfirm: true, todo: "장소 '크리에이티브 성수' 확인 필요" },
+  { slug: "nct-neo-dimension", year: 2026, period: "2026. 09. 18. - 2026. 10. 18.", title: "NCT 10TH ANNIVERSARY EXHIBITION : NEO DIMENSION", form: "전시 인터랙티브",
+    venue: "IMMERSIVE DEEP (잠실)",
+    role: "Preshow, Neosk 개발 (파프리 스튜디오)", collaborators: "파프리 스튜디오", tech: [], verified: true },
+  { slug: "reunion-in-memory", year: 2026, period: "2026. 08. 07. - 2026. 08. 08.", title: "Reunion in Memory (이우경)", form: "MR 퍼포먼스",
+    venue: "VM XR Residency 오픈 스튜디오, Very Theatre Studio (狠劇場), 타이베이",
+    role: "Technical Director", collaborators: "Artist 이우경", tech: [], verified: true },
+  { slug: "after-the-artist", year: 2026, period: "2026. 11. 16. - 2026. 11. 30.", title: "A.T.A (After The Artist)", form: "인터랙티브 오브제 설치",
+    venue: "성남아트센터 큐브미술관 1층 반달갤러리",
+    role: null, tech: [], verified: true,
+    needsConfirm: true, todo: "역할 '작가·개발' — 크레딧 표기 확인 필요" },
+  { slug: "bankhouse", year: 2026, title: "은행집 BankHouse", form: "인터랙티브 게임 (바닥 인터랙션 설치)",
+    venue: "술술센터 지하 1층 술술갤러리 / 영등포문화재단",
+    role: "공동작가 (유태양 · 박지현 · 김인영)", collaborators: "YEPS (유태양 · 박지현 · 김인영)", tech: [], verified: true },
+  { slug: "ttaks", year: 2026, title: "딱스 TTAKS", form: "네트워크 오브제",
+    venue: "성북문화재단",
+    role: null, tech: [], verified: true,
+    needsConfirm: true, todo: "역할 '시스템·펌웨어·서버 개발' — 크레딧 확인 필요" },
+  { slug: "moonnoowmoon", year: null, title: "문문문: MOONNOOWMOON", form: "XR 관객 참여형 퍼포먼스",
+    venue: "국립극단 소극장 (청파동), 국립현대무용단",
+    role: "Technical Director", scale: "12명 동시 체험 네트워크 시스템", tech: ["Unity", "Multiplay", "MetaSDK"], verified: true,
+    description: "HMD 12대를 연결한 장소 기반 멀티플레이, 관객 참여형 무용 퍼포먼스.",
+    links: [{ label: "작업 노트 — 암묵지에 대한 생각", href: "/blog/ko/tacit_knowledge" }], featured: true,
+    context: "국립현대무용단 공연, 인터랙티브 무대 기술 및 시스템 구축", needsConfirm: true,
+    todo: "연도 2025 확인 필요 (2026 후속 공연 가능성)" },
+  { slug: "xr-musical-muneul-neomeo", year: 2025, title: "XR 뮤지컬, 문을 넘어",
+    role: "XR Developer", tech: ["Unity", "Meta SDK", "Spatial Anchor"], verified: true,
+    context: "한국예술종합학교 XR 뮤지컬, 20대의 HMD로 동시 관람하는 뮤지컬 제작", needsConfirm: true,
+    todo: "공연장 확인 필요 (CV 장소 칸: 한국예술종합학교)" },
+  { slug: "trpg-2025", year: 2025, title: "TRPG:TRPG 2025", form: "인터랙티브 공연",
+    venue: "크리에이티브 성수 (한국예술종합학교 아트콜라이더랩 연계)",
+    role: "Technical Director", scale: "3면 프로젝션", tech: ["Unity", "Touchdesigner", "Stream Diffusion AI"], verified: true, featured: true,
+    context: "크리에이티브 성수 & 한예종 아트콜라이더랩 협력 프로젝트 기술 감독", needsConfirm: true },
+  { slug: "pwp-2025", year: 2025, title: "P.W.P 2025", form: "인터랙티브 게임 설치",
+    venue: "크리에이티브 성수 (한국예술종합학교 아트콜라이더랩 연계)",
+    role: "공동작가 (유태양 · 박지현 · 김인영)", collaborators: "YEPS (유태양 · 박지현 · 김인영)", tech: ["Unity", "C#", "OSC", "Arduino"], verified: true, featured: true,
+    context: "크리에이티브 성수 전시, 인터랙티브 게임 고도화 작업 진행", needsConfirm: true,
+    todo: "전시 기간 확인 필요" },
+  { slug: "kitty-phone", year: 2025, title: "The Secret Messages From Kitty Phone", form: "VRChat 월드",
+    venue: "VRChat 산리오 버추얼 페스티벌",
+    role: "Technical Director", tech: ["Unity", "VRChat", "VRC SDK"], verified: true,
+    context: "VRChat 산리오(Sanrio) 인터랙티브 월드 제작", needsConfirm: true },
+  { slug: "harmonic-nostalgia", year: null, title: "Harmonic Nostalgia (박단비)", form: "XR",
+    venue: "아트코리아랩 〈수퍼 테스트베드 Super Testbed〉",
+    role: "Technical Director · 오디오 비주얼 VR 작품 전체 개발", collaborators: "박단비 (작가)", tech: ["Unity", "MetaSDK", "VFXGraph"], verified: true, featured: true,
+    context: "박단비 작가 협업 미디어 아트 프로젝트, 기술 및 시스템 총괄", needsConfirm: true,
+    todo: "연도 2025 확인 필요" },
+  { slug: "the-cafe", year: null, title: "The Cafe (이도현)", form: "XR",
+    role: "Technical Director (파프리 스튜디오)", collaborators: "이도현 (작가) · 파프리 스튜디오", tech: ["Unity", "LiDAR Scanning", "MetaSDK"], verified: true, featured: true,
+    context: "이도현 작가 협업, VR 인터랙션 개발, LiDAR Scanning", needsConfirm: true,
+    todo: "연도 확인 필요 (연구실적 2024 / 이력서 2026-04·옛 about 2025), 장소 '상업화랑 전시' 확인 필요" },
+  { slug: "a-person-inside-the-box", year: 2024, title: "A Person Inside The Box", form: "XR",
+    venue: "아트코리아랩 〈수퍼 테스트베드 Super Testbed〉 (XR 메타버스 LAB)",
+    role: "XR Developer", tech: ["Unity", "Meta SDK"], verified: true,
+    context: "아트코리아랩 프로젝트, VR/MR 환경의 몰입형 경험 구현", needsConfirm: true },
+  { slug: "trpg-2024", year: 2024, title: "TRPG:TRPG 2024", form: "인터랙티브 미디어월",
+    venue: "한국예술종합학교 아트콜라이더랩 (AC Media Wall)",
+    role: "Interactive Developer", tech: ["Unity", "Touchdesigner", "StreamDiffusion AI"], verified: true,
+    context: "한국예술종합학교 아트콜라이더랩, 관객 참여형 로직 및 비주얼 개발", needsConfirm: true,
+    todo: "월(2024. 11.) 확인 필요" },
+  { slug: "kncdc-dance-tech-lab", year: 2024, title: "2024 무용X기술 창작랩", form: "무용·기술 창작 리서치",
+    venue: "국립현대무용단 · 댄스 하우스",
+    role: null, collaborators: "D.O.F (이우경 · 이광현 · 유태양) · 정다슬(무용)", tech: ["Unity", "Meta SDK", "Azure Kinect"], verified: true,
+    context: "무용과 기술을 결합한 XR 실험 프로젝트 연구 및 프로토타이핑", needsConfirm: true,
+    todo: "역할 '기술전문가 (D.O.F — 이우경 · 이광현 · 유태양)' — 역할 세부 확인 필요 (이전 사이트 표기: XR Developer)" },
+  { slug: "mixmate-hati", year: 2024, title: "Mixmate: Hati", form: "XR",
+    venue: "코엑스 캐릭터 라이선싱 페어",
+    role: "Unity XR Developer", collaborators: "파프리 스튜디오 자체 기획 HATI IP", tech: ["Unity", "Meta SDK", "Gesture Recognition"], verified: true,
+    context: "캐릭터 라이센싱 페어를 위한 MR 캐릭터 상호작용 컨텐츠 개발", needsConfirm: true,
+    todo: "캐릭터 라이선싱 페어 일자 확인 필요" },
+  { slug: "mixmate", year: 2024, title: "Mixmate", form: "MR 소개팅 콘텐츠",
+    venue: "한국콘텐츠진흥원 뉴콘텐츠아카데미(NCA) · 홍대 상상마당",
+    role: "Technical Director", tech: ["Unity", "Photon Fusion"], verified: true,
+    context: "한국콘텐츠진흥원 뉴콘텐츠아카데미, 멀티 유저 네트워크 아키텍처 구축", needsConfirm: true },
+  { slug: "bloom-bloom-bash", year: 2024, title: "Bloom Bloom Bash!", form: "인터랙티브 미디어월",
+    venue: "한국예술종합학교 아트콜라이더랩 (AC Media Wall)",
+    role: "Interactive Developer", tech: ["Touchdesigner", "GLSL", "Azure Kinect"], verified: true,
+    context: "실시간 관객 상호작용 디지털 미디어 콘텐츠 개발", needsConfirm: true },
+  { slug: "jaeraeak-jongmyo", year: 2023, title: "재래악 = 종묘", form: "무대 영상",
+    venue: "수림문화재단 김희수아트센터",
+    role: null, tech: ["Touchdesigner"], verified: true,
+    context: "수림문화재단 공연, 미디어 파사드 영상 디자인 및 제작", needsConfirm: true,
+    todo: "역할 'Video Designer' — 세부 범위 확인 필요, 공연 일자(2023. 07. - 2023. 11.) 확인 필요" },
+  { slug: "ankle", year: 2023, title: "발목", form: "연극 인터랙티브 영상",
+    venue: "콘텐츠문화광장 스테이지66 (한국콘텐츠진흥원)",
+    role: "Interactive Developer", collaborators: "파프리 — 이광현 · 유태양 · 임민재", tech: ["Touchdesigner", "Midi-OSC"], verified: true,
+    context: "콘텐츠문화광장 스테이지66, 무대 반응형 인터랙티브 시스템 개발", needsConfirm: true,
+    todo: "공연 기간·회차(2023. 07.) 확인 필요" },
+  { slug: "pwp-2023", year: 2023, title: "P.W.P: Pigeon Want Peace", form: "인터랙티브 게임 설치",
+    role: "공동작가 (유태양 · 박지현 · 김인영)", collaborators: "YEPS (유태양 · 박지현 · 김인영)", tech: ["Unity", "Arduino"], verified: true,
+    context: "한국예술종합학교 아트콜라이더랩, 프로젝트 연출 및 메인 콘텐츠 개발", needsConfirm: true,
+    todo: "전시 공간·일자 확인 필요 (CV 장소 칸: 한국예술종합학교 아트콜라이더랩 AC-Cave)" },
+
+  // 전시 · 공연 참여 — 이전 작업 (CV order, 11)
+  { slug: "futurelab-meta", year: 2023, title: "Futurelab Meta", venue: "스마일게이트 퓨쳐랩",
+    role: "Interactive Web Developer", tech: ["React", "Three.js", "WebGL", "WebSocket"], verified: true,
+    context: "스마일게이트 퓨쳐랩, 웹 기반 인터랙티브 메타버스 플랫폼 개발", needsConfirm: true },
+  { slug: "maeul-sowon-sindang", year: 2022, title: "마을, 소원, 신당", venue: "주오사카 한국 문화원",
+    role: "Interactive Developer", tech: [], verified: true },
+  { slug: "persona-l", year: 2022, title: "Persona L", venue: "Ars Electronica",
+    role: "Web Developer", tech: ["HTML/CSS", "JavaScript"], verified: true,
+    context: "Ars Electronica 출품작, 웹 페이지 제작", needsConfirm: true },
+  { slug: "inside-the-lumi-cube", year: 2022, title: "Inside the Lumi Cube", venue: "Ars Electronica",
+    role: "Web Developer", tech: ["HTML/CSS", "JavaScript"], verified: true,
+    context: "Ars Electronica 페스티벌 전시 웹 뷰어 제작", needsConfirm: true },
+  { slug: "hustle", year: 2022, title: "야단법석 Hustle", venue: "Ars Electronica",
+    role: "Unity & Web Developer", tech: ["Unity", "WebGL"], verified: true,
+    context: "Ars Electronica 전시, Unity WebGL과 웹 기술 연동 하이브리드 콘텐츠", needsConfirm: true },
+  { slug: "mistake", year: 2022, title: "실수 Mistake", venue: "전주세계소리문화축제",
+    role: "Interactive Developer", tech: ["TouchDesigner", "Audio Reactive"], verified: true,
+    context: "전주세계소리문화축제, 소리 반응형 비주얼라이제이션 구현", needsConfirm: true },
+  { slug: "barihaengcheonga", year: 2022, title: "바리행천가", venue: "한국예술종합학교 K-Arts On-Road",
+    role: "Interactive Developer", tech: [], verified: true },
+  { slug: "oegyemuljil-gwanchalilji", year: 2022, title: "외계물질 관찰일지 프로젝트", venue: "한국문화예술위원회",
+    role: "Interactive Web Developer", tech: [], verified: true },
+  { slug: "gongmyeong-jungyong", year: 2022, title: "공명 : 중용", venue: "한국문화예술위원회",
+    role: "Interactive Developer", tech: ["Touchdesigner", "Deep Learning", "EEG"], verified: true,
+    context: "한국문화예술위원회, 실시간 데이터 처리 및 시각화 알고리즘 구현", needsConfirm: true },
+  { slug: "artijecta", year: 2022, title: "Artijecta", venue: "한국문화예술위원회",
+    role: "Interactive Developer", tech: [], verified: true },
+  { slug: "ac-lab-research-program", year: 2022, title: "AC Lab Research Program", venue: "한국예술종합학교 아트콜라이더랩",
+    role: "Web Artist", tech: [], verified: true },
+
+  // Not in the CV lists: hidden (noindex, not linked, not in the sitemap). Routes stay.
   {
     slug: "so-moon", title: "소문 (So-Moon)", year: 2026, role: null,
     tech: ["Meta Quest MR/VR", "Rail", "Walkman"],
     note: "K-Arts 졸업작품 · 심사 2026-12-21",
     verified: false, featured: true, todo: "brief 기반 — 역할·설명·크레딧 확인 필요",
   },
-  { slug: "imagine-your-heart", year: 2026, title: "Imagine Your Heart", role: "Mentor, Technical Director", tech: ["Unity", "MetaSDK", "Blender", "AI"], verified: true, featured: true,
-    context: "LG 융합예술영재 멘토, Unity를 활용한 인터랙티브 영화 개발", needsConfirm: true },
-  { slug: "harmonic-nostalgia", year: 2025, title: "Harmonic Nostalgia", role: "Technical Director", tech: ["Unity", "MetaSDK", "VFXGraph"], verified: true, featured: true,
-    context: "박단비 작가 협업 미디어 아트 프로젝트, 기술 및 시스템 총괄", needsConfirm: true },
-  { slug: "moonnoowmoon", year: 2025, title: "문문문 : MOONNOOWMOON", role: "Technical Director", tech: ["Unity", "Multiplay", "MetaSDK"], verified: true,
-    description: "HMD 12대를 연결한 장소 기반 멀티플레이, 관객 참여형 무용 퍼포먼스.",
-    links: [{ label: "작업 노트 — 암묵지에 대한 생각", href: "/blog/ko/tacit_knowledge" }], featured: true,
-    context: "국립현대무용단 공연, 인터랙티브 무대 기술 및 시스템 구축", needsConfirm: true },
-  { slug: "trpg-2025", year: 2025, title: "TRPG : TRPG", role: "Technical Director", tech: ["Unity", "Touchdesigner", "Stream Diffusion AI"], verified: true, featured: true,
-    context: "크리에이티브 성수 & 한예종 아트콜라이더랩 협력 프로젝트 기술 감독", needsConfirm: true },
-  { slug: "pwp-2025", year: 2025, title: "P.W.P (Pigeon Want Peace)", role: "Technical Director", tech: ["Unity", "C#", "OSC", "Arduino"], verified: true, featured: true,
-    context: "크리에이티브 성수 전시, 인터랙티브 게임 고도화 작업 진행", needsConfirm: true },
-  { slug: "the-cafe", year: 2025, title: "The Cafe", role: "Technical Director", tech: ["Unity", "LiDAR Scanning", "MetaSDK"], verified: true, featured: true,
-    context: "이도현 작가 협업, VR 인터랙션 개발, LiDAR Scanning", needsConfirm: true },
-  { slug: "xr-musical-muneul-neomeo", year: 2025, title: "XR 뮤지컬, 문을 넘어", role: "XR Developer", tech: ["Unity", "Meta SDK", "Spatial Anchor"], verified: true,
-    context: "한국예술종합학교 XR 뮤지컬, 20대의 HMD로 동시 관람하는 뮤지컬 제작", needsConfirm: true },
-  { slug: "kitty-phone", year: 2025, title: "The Secret Messages From Kitty Phone", role: "Technical Director", tech: ["Unity", "VRChat", "VRC SDK"], verified: true,
-    context: "VRChat 산리오(Sanrio) 인터랙티브 월드 제작", needsConfirm: true },
-  { slug: "a-person-inside-the-box", year: 2024, title: "A Person Inside The Box", role: "XR Developer", tech: ["Unity", "Meta SDK"], verified: true,
-    context: "아트코리아랩 프로젝트, VR/MR 환경의 몰입형 경험 구현", needsConfirm: true },
-  { slug: "trpg-2024", year: 2024, title: "TRPG:TRPG", role: "Interactive Developer", tech: ["Unity", "Touchdesigner", "StreamDiffusion AI"], verified: true,
-    context: "한국예술종합학교 아트콜라이더랩, 관객 참여형 로직 및 비주얼 개발", needsConfirm: true },
-  { slug: "bloom-bloom-bash", year: 2024, title: "Bloom Bloom Bash!", role: "Interactive Developer", tech: ["Touchdesigner", "GLSL", "Azure Kinect"], verified: true,
-    context: "실시간 관객 상호작용 디지털 미디어 콘텐츠 개발", needsConfirm: true, todo: "협업·장소 미확인 (옛 about 문구에 없음)" },
-  { slug: "kncdc-dance-tech-lab", year: 2024, title: "국립현대무용단 무용기술랩", role: "XR Developer", tech: ["Unity", "Meta SDK", "Azure Kinect"], verified: true,
-    context: "무용과 기술을 결합한 XR 실험 프로젝트 연구 및 프로토타이핑", needsConfirm: true },
-  { slug: "mixmate-hati", year: 2024, title: "Mixmate : Hati", role: "Unity XR Developer", tech: ["Unity", "Meta SDK", "Gesture Recognition"], verified: true,
-    context: "캐릭터 라이센싱 페어를 위한 MR 캐릭터 상호작용 컨텐츠 개발", needsConfirm: true },
-  { slug: "mixmate", year: 2024, title: "Mixmate", role: "Unity & Network Developer", tech: ["Unity", "Photon Fusion"], verified: true,
-    context: "한국콘텐츠진흥원 뉴콘텐츠아카데미, 멀티 유저 네트워크 아키텍처 구축", needsConfirm: true },
-  { slug: "pwp-2023", year: 2023, title: "PWP : Pigeon Want Peace", role: "Director & Unity Developer", tech: ["Unity", "Arduino"], verified: true,
-    context: "한국예술종합학교 아트콜라이더랩, 프로젝트 연출 및 메인 콘텐츠 개발", needsConfirm: true },
-  { slug: "jaeraeak-jongmyo", year: 2023, title: "재래악 = 종묘", role: "Video Designer", tech: ["Touchdesigner"], verified: true,
-    context: "수림문화재단 공연, 미디어 파사드 영상 디자인 및 제작", needsConfirm: true },
-  { slug: "ankle", year: 2023, title: "발목 (Ankle)", role: "Interactive Developer", tech: ["Touchdesigner", "Midi-OSC"], verified: true,
-    context: "콘텐츠문화광장 스테이지66, 무대 반응형 인터랙티브 시스템 개발", needsConfirm: true },
-  { slug: "futurelab-meta", year: 2023, title: "Futurelab Meta", role: "Interactive Web Developer", tech: ["React", "Three.js", "WebGL", "WebSocket"], verified: true,
-    context: "스마일게이트 퓨쳐랩, 웹 기반 인터랙티브 메타버스 플랫폼 개발", needsConfirm: true },
-  { slug: "hustle", year: 2022, title: "야단법석 Hustle", role: "Unity & Web Developer", tech: ["Unity", "WebGL"], note: "Ars Electronica", verified: true,
-    context: "Ars Electronica 전시, Unity WebGL과 웹 기술 연동 하이브리드 콘텐츠", needsConfirm: true },
-  { slug: "persona-l", year: 2022, title: "Persona L", role: "Web Developer", tech: ["HTML/CSS", "JavaScript"], note: "Ars Electronica", verified: true,
-    context: "Ars Electronica 출품작, 웹 페이지 제작", needsConfirm: true },
-  { slug: "inside-the-lumi-cube", year: 2022, title: "Inside the Lumi Cube", role: "Web Developer", tech: ["HTML/CSS", "JavaScript"], note: "Ars Electronica", verified: true,
-    context: "Ars Electronica 페스티벌 전시 웹 뷰어 제작", needsConfirm: true },
-  { slug: "mistake", year: 2022, title: "실수 Mistake", role: "Interactive Developer", tech: ["TouchDesigner", "Audio Reactive"], verified: true,
-    context: "전주세계소리문화축제, 소리 반응형 비주얼라이제이션 구현", needsConfirm: true },
-  { slug: "gongmyeong-jungyong", year: 2022, title: "공명 : 중용", role: "Interactive Developer", tech: ["Touchdesigner", "Deep Learning", "EEG"], verified: true,
-    context: "한국문화예술위원회, 실시간 데이터 처리 및 시각화 알고리즘 구현", needsConfirm: true },
   {
     slug: "immersive-performance", title: "이머시브 퍼포먼스", year: null, role: null, tech: [],
     verified: false, featured: true, todo: "제목·연도·역할 확인 필요 (문문문과 같은 작업인지 확인)",
   },
-  {
-    slug: "doldoldol", title: "돌돌돌 (doldoldol)", year: null, role: null, tech: ["VR"],
-    verified: false, featured: true, todo: "연도·역할·설명 확인 필요",
-  },
-  {
-    slug: "heg", title: "H-E-G", year: null, role: null, tech: [],
-    verified: false, featured: true, todo: "형식·연도·역할 확인 필요",
-  },
+  { slug: "imagine-your-heart", year: 2026, title: "Imagine Your Heart", role: "Mentor, Technical Director", tech: ["Unity", "MetaSDK", "Blender", "AI"], verified: false, featured: true,
+    context: "LG 융합예술영재 멘토, Unity를 활용한 인터랙티브 영화 개발", needsConfirm: true,
+    todo: "CV(2026-11-27)의 주요 프로젝트·전시 목록에 없음 — 교육 경력 'LG융합예술영재 멘토'(2025)로만 기재. 작품으로 둘지 확인 필요" },
 ];
 
 export const publicWorks = works.filter((work) => work.verified);
@@ -164,16 +252,35 @@ export function getConnectedWorks(work: Work) {
     .map(({ work }) => work);
 }
 
-export const lectures = [
-  { title: "Digital Media Visual 1-2 (BFA)", org: "Korea National University of Arts", period: "2026 —" },
-  { title: "Stage Design (BFA)", org: "Korea National University of Arts", period: "2025 —" },
-  { title: "Performing Arts Industries & Media (MFA)", org: "Korea National University of Arts", period: "2024 —" },
-  { title: "Stage Design (MFA)", org: "Korea National University of Arts", period: "2024 —" },
-];
-
-export const workshops = [
-  { title: "미디어스케이핑 멘토", org: "업스케일링 성남", period: "2026.02 — 2026.05" },
-  { title: "크리에이티브 코딩 멘토", org: "업스케일링 성남", period: "2025.02 — 2025.05" },
+export const teaching: { year: number; title: string; org: string; period: string; audience: string; course?: true; todo?: string }[] = [
+  { year: 2026, title: "디지털미디어비주얼 1, 2", org: "한국예술종합학교 영상원 멀티미디어영상과 예술사", period: "2026. 1,2학기", audience: "학부(예술사)", course: true },
+  { year: 2026, title: "이머시브 퍼포먼스 1, 2", org: "한국예술종합학교 영상원", period: "2026.", audience: "예술사, 전문사", course: true },
+  { year: 2026, title: "스테이지디자인", org: "한국예술종합학교 무용원 창작과 예술사", period: "2026. 2학기", audience: "학부(예술사)", course: true },
+  { year: 2026, title: "뉴콘텐츠아카데미 장기과정 3기 — 터치디자이너 고급", org: "한국콘텐츠진흥원 뉴콘텐츠아카데미", period: "2026.", audience: "장기과정 3기 수강생", todo: "기간(2026. 05. - 2026. 08.) — 일부 일정 기록 불일치, 확인 필요" },
+  { year: 2026, title: "프로젝션 맵핑", org: "성남미디어센터", period: "2026. · 12주", audience: "미디어센터 수강생" },
+  { year: 2026, title: "업스케일링 성남 2기 (미디어스케이핑 멘토)", org: "성남문화재단 · 성남미디어센터", period: "2026. 04. - 2026. 06.", audience: "참여 작가" },
+  { year: 2026, title: "특강 〈Interface — 무대를 인터랙티브하게 만들기〉", org: "연세대학교 글로벌인재대학 문화미디어전공", period: "2026. · 1회차 특강", audience: "학부생" },
+  { year: 2026, title: "특강 (LiDAR·포인트 클라우드 창작)", org: "계원예술대학교", period: "2026.", audience: "융합예술학과 학부생", todo: "일자 확인 필요" },
+  { year: 2026, title: "포항융합예술캠프", org: "포항문화재단", period: "2026. 07. · 8회차", audience: "포항 거주 작가" },
+  { year: 2026, title: "클로드 마스터클래스", org: "부천시민미디어센터", period: "2026. 11. - 2026. 12.", audience: "부천시민 대상" },
+  { year: 2026, title: "특강 (AI 활용)", org: "부천시민미디어센터", period: "2026. 09. (2회)", audience: "부천시민 대상" },
+  { year: 2026, title: "현장 묻고, AI가 돕다", org: "성남미디어센터 (성남 AI 문제해결랩)", period: "2026. 09. - 2026. 11. · 9회", audience: "미디어 활동가" },
+  { year: 2026, title: "현장 묻고, AI가 돕다", org: "성남미디어센터 (성남 AI 문제해결랩)", period: "2026. 09. - 2026. 11. · 9회", audience: "예술인" },
+  { year: 2026, title: "현장 묻고, AI가 돕다", org: "성남미디어센터 (성남 AI 문제해결랩)", period: "2026. 09. - 2026. 11. · 9회", audience: "문화예술기관 종사자" },
+  { year: 2026, title: "뉴아트클럽 — Feed Hijacking", org: "성남아트테크창작랩 뉴아트클럽", period: "2026. · 회차당 3시간", audience: "뉴아트클럽 참여자", todo: "기간·회차 확인 필요" },
+  { year: 2026, title: "뉴아트클럽 — Vibe to Code", org: "성남아트테크창작랩 뉴아트클럽", period: "2026. · 회차당 3시간", audience: "뉴아트클럽 참여자", todo: "기간·회차 확인 필요" },
+  { year: 2026, title: "기획 워크숍 — 옵시디언으로 짓는 작가의 세컨드 브레인", org: "파프리스튜디오", period: "2026. 07. - 2026. 08. · 3주", audience: "작가" },
+  { year: 2026, title: "기획 워크숍 — AI 활용", org: "파프리스튜디오", period: "2026. · 4회 워크숍 진행", audience: "작가" },
+  { year: 2025, title: "LG융합예술영재 멘토", org: "LG연암문화재단 · 한국예술종합학교", period: "2025.", audience: "융합예술영재 프로그램 학생" },
+  { year: 2025, title: "공연예술산업매체", org: "한국예술종합학교 무용원 예술경영 전문사", period: "2025. 2학기", audience: "예술경영 전문사", course: true },
+  { year: 2025, title: "스테이지디자인", org: "한국예술종합학교 무용원 창작과 예술사", period: "2025.", audience: "학부(예술사)", course: true, todo: "학기 확인 필요" },
+  { year: 2025, title: "스테이지디자인", org: "한국예술종합학교 무용원 창작과 전문사", period: "2025. 1학기", audience: "대학원생(전문사)", course: true },
+  { year: 2025, title: "업스케일링 성남 1기 (크리에이티브 코딩 멘토)", org: "성남문화재단", period: "2025. 04. - 2025. 06.", audience: "참여 작가" },
+  { year: 2025, title: "Poetic Forensic 워크숍", org: "상업화랑", period: "2025.", audience: "미디어 기술에 관심이 있는 작가" },
+  { year: 2024, title: "공연예술산업매체", org: "한국예술종합학교 무용원 예술경영 전문사", period: "2024. 2학기", audience: "예술경영 전문사", course: true },
+  { year: 2024, title: "스테이지디자인", org: "한국예술종합학교 무용원 창작과 전문사", period: "2024. 1학기", audience: "대학원생(전문사)", course: true },
+  { year: 2023, title: "세종시 청소년 창조문화 경연대회 멘토링", org: "세종시문화재단", period: "2023. 06. - 2023. 08.", audience: "중학생반 · 고등학생반 참가 학생", todo: "교육 장소 확인 필요" },
+  { year: 2022, title: "Travel Into Media Art (Media Art Instructor)", org: "한국예술종합학교 발전재단", period: "2022.", audience: "초, 중등생" },
 ];
 
 export const skills = [
@@ -187,8 +294,9 @@ export const skills = [
 ];
 
 export const education = [
-  { title: "Korea National University of Arts", detail: "Multimedia / 2023 —" },
-  { title: "Korea National University of Arts", detail: "Korean Traditional Arts Theory / 2017 — 2022" },
+  { title: "한국예술종합학교 영상원 멀티미디어영상과", detail: "예술전문사 (수료) / 2023. 02. - 2026. 02." },
+  { title: "한국예술종합학교 전통예술원 한국예술학과", detail: "예술사 (학사) / 2017. 03. - 2022. 08." },
+  { title: "수락고등학교", detail: "졸업 / 2011. 03. - 2014. 02." },
 ];
 
 export const tdCli = {

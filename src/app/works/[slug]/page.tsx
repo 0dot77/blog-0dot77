@@ -31,8 +31,12 @@ export default async function WorkPage({ params }: WorkPageProps) {
   const previous = index > 0 ? publicWorks[index - 1] : undefined;
   const next = index >= 0 ? publicWorks[index + 1] : undefined;
   const facts = [
-    ["Year", work.year],
+    [work.period ? "Date" : "Year", work.period ?? work.year],
+    ["Form", work.form],
+    ["Venue", work.venue],
     ["Role", work.role],
+    ["With", work.collaborators],
+    ["Scale", work.scale],
     ["Tech", work.tech.join(", ")],
     ["Fields", workFields.length > 0 && (
       <ul>
