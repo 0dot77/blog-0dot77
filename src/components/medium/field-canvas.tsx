@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { FieldSource } from "@/data/field";
-import { createFieldEngine, type FieldEngine } from "./field-engine";
+import { createFieldEngine, isRibbonPhone, type FieldEngine } from "./field-engine";
 import { createScore } from "./field-score";
 
 const STRIP_FRACTION = 0.3;
@@ -39,6 +39,7 @@ function afterPaintAndIdle(load: () => void) {
 
 function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement | null | undefined, bandSources?: FieldSource[]) {
   const page = Boolean(index);
+  const homeNav = band.matches(".md-home") ? band.querySelector("nav") : null;
   const canvas = document.createElement("canvas");
   canvas.hidden = true;
   canvas.setAttribute("aria-hidden", "true");
@@ -54,7 +55,12 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     });
   }
 
-  const settings = bandSources ?? [...sources.values()].map(({ hero }) => hero);
+  const links = new Map<HTMLAnchorElement, FieldSource>();
+  for (const link of homeNav?.querySelectorAll("a") ?? []) {
+    links.set(link, { x: 0, y: 0, wavelength: 16 });
+  }
+  const settings = homeNav ? bandSources!.map((source) => ({ ...source })) :
+    bandSources ?? [...sources.values()].map(({ hero }) => hero);
   const anchors = [...sources.values()].map(({ anchor }) => anchor);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const noHover = matchMedia("(hover: none)");
@@ -88,6 +94,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   let last = 0;
   let nextStrip = 0;
   let stripSource: FieldSource | undefined;
+  let lastPulse = -Infinity;
   const heard = new Set<FieldSource>();
 
   dataset.field = "pending";
@@ -137,11 +144,13 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   function renderStill(current: FieldEngine, x?: number, y?: number) {
     if (stillPending) {
       const still = createScore(settings);
-      for (let i = 0; i < 3; i++) still.seed(i, i * 11 / 30);
+      if (!homeNav) {
+        for (let i = 0; i < 3; i++) still.seed(i, i * 11 / 30);
+      }
       current.setVoices(still.voices);
       stillPending = false;
     }
-    show(current, 55 / 30, x, y);
+    show(current, homeNav ? 0 : 55 / 30, x, y);
   }
 
   function findStripSource() {
@@ -156,7 +165,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   }
 
   function measure(current: FieldEngine) {
-    const bounds = band.getBoundingClientRect();
+    const bounds = (homeNav ? host : band).getBoundingClientRect();
     let moved = false;
     if (page) {
       const x = scrollX, y = scrollY;
@@ -172,6 +181,19 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
       }
       viewportHeight = innerHeight;
       stripY = NaN;
+    }
+    if (homeNav) {
+      const phone = isRibbonPhone(bounds);
+      bandSources!.forEach(({ x, y }, i) => {
+        settings[i].x = (phone ? 1 - y : x) * bounds.width;
+        settings[i].y = (phone ? x : y) * bounds.height;
+      });
+      for (const [link, source] of links) {
+        const rect = link.getBoundingClientRect();
+        source.x = rect.left + rect.width / 2;
+        source.y = rect.top + rect.height / 2;
+      }
+      moved = true;
     }
     const changed = current.resize(bounds);
     if (!motion.matches && (moved || changed)) current.setVoices(score.voices);
@@ -250,10 +272,12 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
       return;
     }
     const time = fieldTime(now);
+    let changed = !!homeNav && score.prune(time);
     if (time >= score.nextIdle) {
       score.tick(time);
-      current.setVoices(score.voices);
+      changed = true;
     }
+    if (changed) current.setVoices(score.voices);
     show(current, time);
     frame = requestAnimationFrame(animate);
   }
@@ -262,7 +286,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     if (!ready || lost || compiling) return;
     let candidate: FieldEngine | undefined;
     try {
-      candidate = createFieldEngine(canvas, band, page);
+      candidate = createFieldEngine(canvas, band, homeNav ? "ribbon" : page ? "page" : "band");
       compiling = candidate;
       if (motion.matches) await document.fonts.ready;
       if (compiling !== candidate) return;
@@ -318,6 +342,10 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
 
   function sourceAt(target: EventTarget | null) {
     if (!(target instanceof Element)) return;
+    if (homeNav) {
+      const link = target.closest<HTMLAnchorElement>("a");
+      return link ? links.get(link) : undefined;
+    }
     const link = target.closest(".md-index-row")?.querySelector<HTMLAnchorElement>("a[data-source]");
     if (link) return sources.get(link)?.anchor;
   }
@@ -330,7 +358,8 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     }
   }
 
-  index?.addEventListener("pointerover", (event) => {
+  const controls = homeNav ?? index;
+  controls?.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
     const source = sourceAt(event.target);
     if (source && source !== pointer) {
@@ -338,16 +367,16 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
       select(source);
     }
   }, options);
-  index?.addEventListener("pointerout", (event) => {
+  controls?.addEventListener("pointerout", (event) => {
     if (event.pointerType === "touch" || sourceAt(event.target) !== pointer) return;
     pointer = sourceAt(event.relatedTarget);
     select(pointer ?? focus);
   }, options);
-  index?.addEventListener("focusin", (event) => {
+  controls?.addEventListener("focusin", (event) => {
     focus = sourceAt(event.target);
     select(focus ?? pointer);
   }, options);
-  index?.addEventListener("focusout", (event) => {
+  controls?.addEventListener("focusout", (event) => {
     focus = sourceAt(event.relatedTarget);
     select(focus ?? pointer);
   }, options);
@@ -359,6 +388,18 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     engine?.setVoices(score.voices);
     queueFrame();
   }, options);
+  if (homeNav) {
+    const pulse = (event: PointerEvent) => {
+      if (motion.matches) return;
+      lastPulse = performance.now();
+      score.pulse({ x: event.clientX, y: event.clientY, wavelength: 16 }, fieldTime(lastPulse));
+      engine?.setVoices(score.voices);
+    };
+    band.addEventListener("pointerdown", pulse, options);
+    band.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "mouse" && event.buttons === 0 && performance.now() - lastPulse >= 1400) pulse(event);
+    }, options);
+  }
 
   const intersection = new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= 0.1;
@@ -374,7 +415,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
 
   const size = new ResizeObserver(onResize);
   size.observe(band);
-  size.observe(band.querySelector(".md-statement")!);
+  size.observe(homeNav ?? band.querySelector(".md-statement")!);
   if (index) {
     size.observe(index);
     void document.fonts.ready.then(() => {
@@ -443,7 +484,7 @@ export default function FieldCanvas({ sources }: { sources?: FieldSource[] }) {
   const initialSources = useRef(sources);
   useEffect(() => {
     const element = host.current;
-    const band = element?.closest<HTMLElement>(".md-band") ??
+    const band = element?.closest<HTMLElement>(".md-band, .md-home") ??
       element?.nextElementSibling as HTMLElement | undefined;
     const index = element?.closest(".md")?.querySelector<HTMLElement>("#index");
     if (element && band && (index || initialSources.current)) {

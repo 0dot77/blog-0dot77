@@ -3,12 +3,12 @@ import { getFieldSource } from "@/data/field";
 import { publicWorks } from "@/data/works";
 import FieldCanvas from "./field-canvas";
 
-export function Band({ thin = false }: { thin?: boolean } = {}) {
+export function Band({ index = false }: { index?: boolean } = {}) {
   const works = publicWorks.slice(0, 3);
   return (
     <>
-      {!thin && <FieldCanvas />}
-      <div className={thin ? "md-band md-band-thin" : "md-band"}>
+      {index && <FieldCanvas />}
+      <div className="md-band md-band-thin">
         <div className="md-still" aria-hidden="true">
           {works.map((work) => {
             const { x, y, wavelength } = getFieldSource(work);
@@ -20,14 +20,8 @@ export function Band({ thin = false }: { thin?: boolean } = {}) {
             return <div key={work.slug} className="md-still-source" style={style} />;
           })}
         </div>
-        {thin && <FieldCanvas sources={works.map(getFieldSource)} />}
-        {thin ? <div className="md-statement" aria-hidden="true" /> : (
-          <div className="md-statement md-display">
-            <p lang="en">Technical Director</p>
-            <p>I make tools for artists. I make art with tools.</p>
-            <p lang="ko" className="md-secondary">교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.</p>
-          </div>
-        )}
+        {!index && <FieldCanvas sources={works.map(getFieldSource)} />}
+        <div className="md-statement" aria-hidden="true" />
       </div>
     </>
   );

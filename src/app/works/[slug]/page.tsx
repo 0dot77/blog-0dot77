@@ -103,7 +103,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
         <nav className="md-work-nav md-running" aria-label="Works">
           {previous && <div><p className="md-small">Previous work</p><Link href={`/works/${previous.slug}`} lang={hasHangul(previous.title) ? "ko" : undefined}>{previous.title}</Link></div>}
           {next && <div><p className="md-small">Next work</p><Link href={`/works/${next.slug}`} lang={hasHangul(next.title) ? "ko" : undefined}>{next.title}</Link></div>}
-          <Link href="/#index">All works</Link>
+          <Link href="/works">All works</Link>
         </nav>
       </main>
     </Portfolio>

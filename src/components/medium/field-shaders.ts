@@ -124,3 +124,87 @@ export const fragmentShader = `
     gl_FragColor = shade(wave, uv);
   }
 `;
+
+const LIFT = 7.0; // CSS pixels of transverse displacement per unit of wave.
+const GLOW = 0.12;
+export const RIBBON_POINTS = 769;
+
+export const ribbonVertexShader = `#version 300 es
+  precision highp float;
+
+  uniform float uTime;
+  uniform float uRibbonTime;
+  uniform vec2 uViewport;
+  uniform vec2 uGrid;
+  uniform int uLines;
+  uniform bool uPhone;
+  uniform vec3 uDeep;
+  uniform vec3 uAccent;
+  uniform vec3 uLight;
+  uniform float uIdleLevel;
+  uniform vec4 uSource[${BANK_SIZE}];
+  uniform vec2 uSpan[${BANK_SIZE}];
+  uniform int uCount;
+
+  out vec4 ink;
+
+  // Evaluate the production field at the undeformed position of each line vertex.
+  float dampedWave(vec2 cell) {
+    float wave = 0.0;
+    for (int i = 0; i < ${BANK_SIZE}; i++) {
+      if (i >= uCount) break;
+      vec4 source = uSource[i];
+      vec2 span = uSpan[i];
+      float d = distance(cell, source.xy * (uGrid / uViewport));
+      float age = uTime - span.x - d / ${SPEED.toFixed(1)};
+      float held = span.y - span.x;
+      if (age <= 0.0 || age >= held + ${RELEASE}) continue;
+      float level = mix(1.0 - 0.77 * smoothstep(1.6, 1.85, age), uIdleLevel, source.w);
+      float envelope = level * smoothstep(0.0, ${ATTACK}, age)
+                           * (1.0 - smoothstep(held, held + ${RELEASE}, age));
+      float k = 6.2831853 / source.z;
+      float amplitude = ${GAIN} * exp(-${FOOTPRINT} * k * k)
+                        / sqrt(k * max(d, ${CORE})) * exp(-${ABSORB} * d);
+      wave += amplitude * envelope * sin(${PHASE} - k * ${SPEED.toFixed(1)} * age);
+    }
+    return wave;
+  }
+
+  void main() {
+    float u = float(gl_VertexID) / ${(RIBBON_POINTS - 1).toFixed(1)};
+    float f = 2.0 * (float(gl_InstanceID) / float(uLines - 1)) - 1.0;
+    float t = uRibbonTime;
+    float x = u * 1.24 - 0.12;
+    float p = x * 6.5 - 1.18;
+    float a = cos(p - 0.22 * t + f * 1.4);
+    float b = sin(1.61 * p + 0.27 * t - f * 2.6);
+    float c = sin(2.27 * p - 0.11 * t + f * 1.7);
+    float y = 0.462 + 0.115 * a + 0.153 * b + 0.045 * c + 0.176 * f;
+    y += 0.033 * sin(p + f * 5.6 + 0.3 * t);
+    x += 0.05 * sin(p + 3.9 * f - 0.21 * t);
+    vec2 pos = uPhone ? vec2(1.0 - y, x) : vec2(x, y);
+
+    float wave = dampedWave(pos * uGrid);
+    if (uPhone) pos.x -= ${LIFT.toFixed(1)} * wave / uViewport.x;
+    else pos.y += ${LIFT.toFixed(1)} * wave / uViewport.y;
+
+    float bell = 1.6 * f + 0.45 * sin(1.4 * p - 0.23 * t);
+    float light = exp(-bell * bell);
+    float value = clamp(0.18 + 0.7 * light + ${GLOW} * wave, 0.0, 1.0);
+    float opacity = (0.24 + 0.50 * light) * (0.74 + 0.26 * cos(2.5 * p - 3.7 * f));
+    vec3 color = mix(mix(uDeep, uAccent, smoothstep(0.0, 0.70, value)),
+                     uLight, smoothstep(0.70, 1.0, value));
+    ink = vec4(color, opacity);
+    gl_Position = vec4(2.0 * pos.x - 1.0, 1.0 - 2.0 * pos.y, 0.0, 1.0);
+  }
+`;
+
+export const ribbonFragmentShader = `#version 300 es
+  precision highp float;
+  in vec4 ink;
+  out vec4 fragment;
+
+  void main() {
+    fragment = ink;
+  }
+`;

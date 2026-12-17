@@ -2,19 +2,25 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { navigation } from "@/data/works";
 
-export function Portfolio({ home = false, blog = false, children }: { home?: boolean; blog?: boolean; children: ReactNode }) {
-  const prefix = home ? "" : "/";
+type PortfolioPage = "works" | "information" | "blog";
 
+export function PortfolioNav({ current }: { current?: PortfolioPage }) {
   return (
-    <div className={home ? "md md-home" : blog ? "md md-blog" : "md"}>
+    <nav aria-label="Portfolio">
+      <Link href="/works" aria-current={current === "works" ? "page" : undefined}>Index</Link>
+      <Link href="/information" aria-current={current === "information" ? "page" : undefined}>Information</Link>
+      <Link href={navigation[0].href} aria-current={current === "blog" ? "page" : undefined}>Blog</Link>
+      <Link href={navigation[1].href}>Collection</Link>
+    </nav>
+  );
+}
+
+export function Portfolio({ current, blog = false, children }: { current?: PortfolioPage; blog?: boolean; children: ReactNode }) {
+  return (
+    <div className={blog ? "md md-blog" : current ? `md md-${current}-page` : "md"}>
       <header className="md-edge md-header">
-        {home ? <h1>Taeyang Yoo</h1> : <Link href="/">Taeyang Yoo</Link>}
-        <nav aria-label="Portfolio">
-          <Link href={`${prefix}#index`}>Index</Link>
-          <Link href={`${prefix}#information`}>Information</Link>
-          <Link href={navigation[0].href} aria-current={blog ? "page" : undefined}>Blog</Link>
-          <Link href={navigation[1].href}>Collection</Link>
-        </nav>
+        <Link href="/">Taeyang Yoo</Link>
+        <PortfolioNav current={blog ? "blog" : current} />
       </header>
       {children}
     </div>

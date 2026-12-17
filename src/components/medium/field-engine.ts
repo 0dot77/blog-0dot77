@@ -1,18 +1,27 @@
 import { IDLE_LEVEL, type FieldVoices } from "./field-score";
-import { BANK_SIZE, fragmentShader, vertexShader } from "./field-shaders";
+import { BANK_SIZE, RIBBON_POINTS, fragmentShader, ribbonFragmentShader, ribbonVertexShader, vertexShader } from "./field-shaders";
 
 const DPR_CAP = 2;
 const PIXEL_CAP = 2_900_000;
 const PAGE_CAP = 0.35;
 const BAND_TINT = 0.6;
 const OPEN_SPAN = 1_000_000;
+const WIDE_LINES = 170;
+const PHONE_LINES = 94;
 
-export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, page: boolean) {
+export function isRibbonPhone({ width, height }: { width: number; height: number }) {
+  return width <= 700 && width <= height;
+}
+
+export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, view: "band" | "page" | "ribbon") {
+  const page = view === "page";
+  const ribbon = view === "ribbon";
   const attributes = {
-    antialias: false, alpha: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true,
+    antialias: ribbon, alpha: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true,
   };
-  const context = (canvas.getContext("webgl2", attributes) ??
-    canvas.getContext("webgl", attributes)) as WebGL2RenderingContext | WebGLRenderingContext | null;
+  const webgl2 = canvas.getContext("webgl2", attributes) as WebGL2RenderingContext | null;
+  // The ribbon needs WebGL 2; without it the home keeps its plain background.
+  const context = webgl2 ?? (ribbon ? null : canvas.getContext("webgl", attributes) as WebGLRenderingContext | null);
   if (!context || context.isContextLost() ||
       !context.getShaderPrecisionFormat(context.FRAGMENT_SHADER, context.HIGH_FLOAT)?.precision) {
     throw new Error("High-precision WebGL unavailable");
@@ -22,7 +31,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
   const program = gl.createProgram();
   const vertex = gl.createShader(gl.VERTEX_SHADER);
   const fragment = gl.createShader(gl.FRAGMENT_SHADER);
-  const buffer = gl.createBuffer();
+  const buffer = ribbon ? null : gl.createBuffer();
   let disposed = false;
 
   function dispose() {
@@ -33,7 +42,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
     gl.deleteBuffer(buffer);
   }
 
-  if (!program || !vertex || !fragment || !buffer) {
+  if (!program || !vertex || !fragment || (!ribbon && !buffer)) {
     dispose();
     throw new Error("Could not allocate WebGL resources");
   }
@@ -48,6 +57,9 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
   let sourceUniform: WebGLUniformLocation | null;
   let spanUniform: WebGLUniformLocation | null;
   let countUniform: WebGLUniformLocation | null;
+  let ribbonTimeUniform: WebGLUniformLocation | null;
+  let linesUniform: WebGLUniformLocation | null;
+  let phoneUniform: WebGLUniformLocation | null;
   const sourceData = new Float32Array(BANK_SIZE * 4);
   const spanData = new Float32Array(BANK_SIZE * 2);
   let epoch = 0;
@@ -55,13 +67,19 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
   let height = 0;
   let ratio = 0;
   let geometry: number[] = [];
+  let lines = 0;
+
+  function setGrid(width: number, height: number) {
+    const cell = Math.max(3, Math.sqrt(width * height / 83000));
+    gl.uniform2f(gridUniform, Math.max(1, Math.floor(width / cell)), Math.max(1, Math.floor(height / cell)));
+  }
 
   return {
     mode: "glsl" as const,
     async compile() {
       const parallel = gl.getExtension("KHR_parallel_shader_compile");
-      gl.shaderSource(vertex, vertexShader);
-      gl.shaderSource(fragment, page ? "#define FIELD_PAGE\n" + fragmentShader : fragmentShader);
+      gl.shaderSource(vertex, ribbon ? ribbonVertexShader : vertexShader);
+      gl.shaderSource(fragment, ribbon ? ribbonFragmentShader : page ? "#define FIELD_PAGE\n" + fragmentShader : fragmentShader);
       gl.compileShader(vertex);
       gl.compileShader(fragment);
       gl.attachShader(program, vertex);
@@ -78,19 +96,17 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
       }
 
       gl.useProgram(program);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const position = gl.getAttribLocation(program, "position");
-      gl.enableVertexAttribArray(position);
-      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      if (!ribbon) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const position = gl.getAttribLocation(program, "position");
+        gl.enableVertexAttribArray(position);
+        gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      }
 
       timeUniform = gl.getUniformLocation(program, "uTime");
-      resolutionUniform = gl.getUniformLocation(program, "uResolution");
       gridUniform = gl.getUniformLocation(program, "uGrid");
       viewportUniform = gl.getUniformLocation(program, "uViewport");
-      originUniform = gl.getUniformLocation(program, "uOrigin");
-      bandUniform = gl.getUniformLocation(program, "uBand");
-      quietUniform = gl.getUniformLocation(program, "uQuiet");
       sourceUniform = gl.getUniformLocation(program, "uSource[0]");
       spanUniform = gl.getUniformLocation(program, "uSpan[0]");
       countUniform = gl.getUniformLocation(program, "uCount");
@@ -101,6 +117,23 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
       }
       const ground = colour("--color-bg");
       const deep = colour("--color-accent-deep");
+      gl.uniform1f(gl.getUniformLocation(program, "uIdleLevel"), IDLE_LEVEL);
+      if (ribbon) {
+        ribbonTimeUniform = gl.getUniformLocation(program, "uRibbonTime");
+        linesUniform = gl.getUniformLocation(program, "uLines");
+        phoneUniform = gl.getUniformLocation(program, "uPhone");
+        gl.clearColor(ground[0] / 255, ground[1] / 255, ground[2] / 255, 1);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        for (const [name, rgb] of [["uDeep", deep], ["uAccent", colour("--color-accent")], ["uLight", colour("--color-accent-light")]] as const) {
+          gl.uniform3f(gl.getUniformLocation(program, name), rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
+        }
+        return;
+      }
+      resolutionUniform = gl.getUniformLocation(program, "uResolution");
+      originUniform = gl.getUniformLocation(program, "uOrigin");
+      bandUniform = gl.getUniformLocation(program, "uBand");
+      quietUniform = gl.getUniformLocation(program, "uQuiet");
       const cap = page ? PAGE_CAP : 0;
       // Round the limit down so the 8-bit buffer cannot round a channel above it.
       const ceiling = ground.map((channel, i) => Math.floor(channel + (deep[i] - channel) * cap));
@@ -109,9 +142,24 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
       }
       gl.uniform1f(gl.getUniformLocation(program, "uCap"), cap);
       gl.uniform1f(gl.getUniformLocation(program, "uTint"), BAND_TINT);
-      gl.uniform1f(gl.getUniformLocation(program, "uIdleLevel"), IDLE_LEVEL);
     },
     resize(bounds: DOMRect) {
+      if (ribbon) {
+        const dpr = Math.min(devicePixelRatio, DPR_CAP, 2700 / Math.max(bounds.width, bounds.height));
+        if (width === bounds.width && height === bounds.height && ratio === dpr) return false;
+        ({ width, height } = bounds);
+        ratio = dpr;
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        gl.uniform2f(viewportUniform, width, height);
+        const phone = isRibbonPhone(bounds);
+        lines = phone ? PHONE_LINES : WIDE_LINES;
+        gl.uniform1i(linesUniform, lines);
+        gl.uniform1i(phoneUniform, Number(phone));
+        setGrid(width, height);
+        return true;
+      }
       const text = statement.getBoundingClientRect();
       const viewport = page ? canvas.parentElement!.getBoundingClientRect() : bounds;
       const dpr = Math.min(devicePixelRatio, DPR_CAP,
@@ -140,8 +188,7 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
         gl.uniform2f(resolutionUniform, gl.drawingBufferWidth, gl.drawingBufferHeight);
         gl.uniform2f(viewportUniform, width, height);
       }
-      const cell = Math.max(3, Math.sqrt(bounds.width * bounds.height / 83000));
-      gl.uniform2f(gridUniform, Math.max(1, Math.floor(bounds.width / cell)), Math.max(1, Math.floor(bounds.height / cell)));
+      setGrid(bounds.width, bounds.height);
       return true;
     },
     setVoices(voices: FieldVoices) {
@@ -158,6 +205,12 @@ export function createFieldEngine(canvas: HTMLCanvasElement, band: HTMLElement, 
     },
     draw(time: number, x = 0, y = 0) {
       gl.uniform1f(timeUniform, time - epoch);
+      if (ribbon) {
+        gl.uniform1f(ribbonTimeUniform, time);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        webgl2!.drawArraysInstanced(gl.LINE_STRIP, 0, RIBBON_POINTS, lines);
+        return;
+      }
       if (page) gl.uniform2f(originUniform, x, y);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

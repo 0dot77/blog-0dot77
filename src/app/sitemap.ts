@@ -12,6 +12,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: "https://0dot77.com/blog",
       lastModified: new Date().toISOString(),
     },
+    { url: "https://0dot77.com/works" },
+    { url: "https://0dot77.com/information" },
   ];
 
   for (const lang of blogLanguages) {

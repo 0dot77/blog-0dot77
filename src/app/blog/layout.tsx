@@ -5,7 +5,7 @@ import { Portfolio } from "@/components/medium/portfolio";
 export default function BlogLayout({ children }: { children: ReactNode }) {
   return (
     <Portfolio blog>
-      <Band thin />
+      <Band />
       {children}
     </Portfolio>
   );
