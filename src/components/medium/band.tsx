@@ -24,8 +24,8 @@ export function Band({ thin = false }: { thin?: boolean } = {}) {
         {thin ? <div className="md-statement" aria-hidden="true" /> : (
           <div className="md-statement md-display">
             <p lang="en">Technical Director</p>
-            <p>교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.</p>
-            <p lang="en" className="md-secondary">I make tools for artists. I make art with tools.</p>
+            <p>I make tools for artists. I make art with tools.</p>
+            <p lang="ko" className="md-secondary">교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.</p>
           </div>
         )}
       </div>

@@ -12,8 +12,8 @@ export const blogLanguages: Lang[] = ["ko", "en"];
 export type Filter = { key: string; label: string };
 
 const daily: Filter = { key: "daily-immersive", label: "Daily Immersive" };
-const sprint: Filter = { key: "sprint", label: "작심삼일" };
-const writing: Filter = { key: "writing", label: "글" };
+const sprint: Filter = { key: "sprint", label: "Sprint" };
+const writing: Filter = { key: "writing", label: "Writing" };
 
 export type BlogMedia =
   | { type: "image"; src: string; alt?: string }
@@ -85,7 +85,7 @@ function readEntry(root: string, lang: Lang, slug: string, legacy?: "daily" | "s
     .map((label) => ({ key: label.toLowerCase(), label }))
     .filter(({ key }) => key !== "dailyimmersive");
   const series = legacy === "daily" || data.series === daily.label ? daily :
-    legacy === "sprint" || data.series === sprint.label ? sprint : undefined;
+    legacy === "sprint" || data.series === "작심삼일" || data.series === sprint.label ? sprint : undefined;
   const href = `/blog/${lang}/${slug}`;
   const work = data.work != null
     ? publicWorks.find((work) => work.slug === data.work)

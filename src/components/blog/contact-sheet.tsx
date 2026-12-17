@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import type { BlogEntry, BlogMedia } from "@/lib/blog-feed";
+import { hasHangul } from "@/lib/english";
 import { useListHistory } from "./list-history";
 
 type Cell = Pick<BlogEntry, "slug" | "lang" | "kind" | "title" | "date" | "description" | "tags" | "media">;
@@ -50,7 +51,7 @@ export function ContactSheet({ entries, path }: { entries: Cell[]; path: string 
   const { count, showMore } = useListHistory(path);
   const eagerCount = useSyncExternalStore(subscribeWidth, firstRow, () => 2);
 
-  if (!entries.length) return <p className="bf-empty">이 태그의 기록이 아직 없습니다.</p>;
+  if (!entries.length) return <p className="bf-empty">No posts with this tag yet.</p>;
 
   return (
     <>
@@ -59,6 +60,7 @@ export function ContactSheet({ entries, path }: { entries: Cell[]; path: string 
           const [cover] = media;
           const memo = kind === "essay" ? description : title;
           const image = cover?.type === "image" ? cover.src : cover?.poster;
+          const tagText = tags.slice(0, 3).map(({ label }) => label).join(" · ");
           return (
             <Link
               className="bf-cell"
@@ -78,8 +80,8 @@ export function ContactSheet({ entries, path }: { entries: Cell[]; path: string 
               <div className={`bf-frame${kind === "essay" || cover?.type === "video" ? " bf-frame-surface" : ""}`}>
                 {kind === "essay" ? (
                   <>
-                    <span className="bf-essay-label">글</span>
-                    <span className="bf-essay-title">{title}</span>
+                    <span className="bf-essay-label">Writing</span>
+                    <span className="bf-essay-title" lang={hasHangul(title) ? "ko" : undefined}>{title}</span>
                   </>
                 ) : cover.type === "video" ? <VideoCover media={cover} /> : image && (
                   <Image
@@ -94,14 +96,14 @@ export function ContactSheet({ entries, path }: { entries: Cell[]; path: string 
                 {media.length > 1 && <span className="bf-overlay bf-media-count">1/{media.length}</span>}
               </div>
               <time className="bf-cell-date" dateTime={date}>{date.replaceAll("-", ".")}</time>
-              {memo && <span className="bf-memo">{memo}</span>}
-              {tags.length > 0 && <span className="bf-cell-tags">{tags.slice(0, 3).map(({ label }) => label).join(" · ")}</span>}
+              {memo && <span className="bf-memo" lang={hasHangul(memo) ? "ko" : undefined}>{memo}</span>}
+              {tagText && <span className="bf-cell-tags" lang={hasHangul(tagText) ? "ko" : undefined}>{tagText}</span>}
             </Link>
           );
         })}
       </div>
       {count < entries.length && (
-        <button type="button" className="bf-more" onClick={showMore}>더 보기</button>
+        <button type="button" className="bf-more" onClick={showMore}>More</button>
       )}
     </>
   );

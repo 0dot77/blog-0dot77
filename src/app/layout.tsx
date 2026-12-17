@@ -11,15 +11,15 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Taeyang Yoo — 0dot77",
   description:
-    "Media Artist, Developer, Technical Director. 교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.",
+    "Media Artist, Developer, Technical Director. I make tools for artists. I make art with tools. 교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.",
   metadataBase: new URL("https://0dot77.com"),
   openGraph: {
     title: "Taeyang Yoo — 0dot77",
     description:
-      "Media Artist, Developer, Technical Director. 교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.",
+      "Media Artist, Developer, Technical Director. I make tools for artists. I make art with tools. 교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.",
     url: "https://0dot77.com",
     siteName: "0dot77",
-    locale: "ko_KR",
+    locale: "en_US",
     type: "website",
   },
 };
@@ -30,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko">
+    <html lang="en">
       <head>
         <link
           rel="stylesheet"

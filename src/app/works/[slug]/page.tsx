@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { KoreanNames } from "@/components/medium/korean-names";
 import { Portfolio } from "@/components/medium/portfolio";
 import { fields, getConnectedWorks, getWorkFields, publicWorks, works } from "@/data/works";
+import { english, hasHangul } from "@/lib/english";
 
 type WorkPageProps = { params: Promise<{ slug: string }> };
 
@@ -31,37 +33,49 @@ export default async function WorkPage({ params }: WorkPageProps) {
   const previous = index > 0 ? publicWorks[index - 1] : undefined;
   const next = index >= 0 ? publicWorks[index + 1] : undefined;
   const facts = [
-    [work.period ? "Date" : "Year", work.period ?? work.year],
-    ["Form", work.form],
-    ["Venue", work.venue],
-    ["Role", work.role],
-    ["With", work.collaborators],
-    ["Scale", work.scale],
-    ["Tech", work.tech.join(", ")],
+    [work.period ? "Date" : "Year", work.period ? english(work.period) : work.year],
+    ["Form", english(work.form, work.en?.form)],
+    ["Venue", english(work.venue, work.en?.venue)],
+    ["Role", english(work.role, work.en?.role)],
+    ["With", english(work.collaborators, work.en?.collaborators)],
+    ["Scale", english(work.scale, work.en?.scale)],
+    ["Tech", english(work.tech.join(", "))],
     ["Fields", workFields.length > 0 && (
       <ul>
         {workFields.map((id) => (
-          <li key={id}>{fields[id].label} <span className="md-small">{fields[id].korean}</span></li>
+          <li key={id}>{fields[id].label}</li>
         ))}
       </ul>
     )],
-    ["Note", work.note],
+    ["Note", english(work.note, work.en?.note)],
   ] as const;
+  const links = work.links?.flatMap(({ label, href }, index) => {
+    const text = english(label, work.en?.links?.[index]);
+    return text ? [{ text, href }] : [];
+  });
 
   return (
     <Portfolio>
       <main className="md-edge">
         <div className="md-work-summary md-text-grid">
           <div className="md-work-intro">
-            <h1 className="md-display">{work.title}</h1>
-            {work.context && <p>{work.context}</p>}
-            {work.description && <p>{work.description}</p>}
-            {work.links && (
+            <h1 className="md-display" lang={hasHangul(work.title) ? "ko" : undefined}>{work.title}</h1>
+            {(["context", "description"] as const).map((field) => {
+              const original = work[field];
+              const text = english(original, work.en?.[field]);
+              return text && (
+                <div key={field}>
+                  <p><KoreanNames text={text} /></p>
+                  {original && hasHangul(original) && original !== text && <p className="md-secondary" lang="ko">{original}</p>}
+                </div>
+              );
+            })}
+            {links && links.length > 0 && (
               <ul className="md-running">
-                {work.links.map(({ label, href }) => (
+                {links.map(({ text, href }) => (
                   <li key={href}>
-                    {href.startsWith("/") ? <Link href={href}>{label}</Link> : (
-                      <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+                    {href.startsWith("/") ? <Link href={href}><span><KoreanNames text={text} /></span></Link> : (
+                      <a href={href} target="_blank" rel="noopener noreferrer"><span><KoreanNames text={text} /></span></a>
                     )}
                   </li>
                 ))}
@@ -71,25 +85,25 @@ export default async function WorkPage({ params }: WorkPageProps) {
           {facts.some(([, value]) => value) && (
             <dl className="md-work-meta">
               {facts.map(([label, value]) => value ? (
-                <div key={label}><dt className="md-secondary">{label}</dt><dd>{value}</dd></div>
+                <div key={label}><dt className="md-secondary">{label}</dt><dd>{typeof value === "string" ? <KoreanNames text={value} /> : value}</dd></div>
               ) : null)}
             </dl>
           )}
         </div>
         {connected.length > 0 && (
           <section className="md-connected">
-            <h2>Connected works <span className="md-small">같은 기술을 쓴 작업</span></h2>
+            <h2>Connected works <span className="md-small" lang="ko">같은 기술을 쓴 작업</span></h2>
             <ul>
               {connected.map(({ slug, year, title }) => (
-                <li key={slug}><Link href={`/works/${slug}`}>{title}</Link> <span className="md-small">{year}</span></li>
+                <li key={slug}><Link href={`/works/${slug}`} lang={hasHangul(title) ? "ko" : undefined}>{title}</Link> <span className="md-small">{year}</span></li>
               ))}
             </ul>
           </section>
         )}
-        <nav className="md-work-nav md-running" aria-label="작업">
-          {previous && <div><p className="md-small">이전 작업</p><Link href={`/works/${previous.slug}`}>{previous.title}</Link></div>}
-          {next && <div><p className="md-small">다음 작업</p><Link href={`/works/${next.slug}`}>{next.title}</Link></div>}
-          <Link href="/#index">모든 작업</Link>
+        <nav className="md-work-nav md-running" aria-label="Works">
+          {previous && <div><p className="md-small">Previous work</p><Link href={`/works/${previous.slug}`} lang={hasHangul(previous.title) ? "ko" : undefined}>{previous.title}</Link></div>}
+          {next && <div><p className="md-small">Next work</p><Link href={`/works/${next.slug}`} lang={hasHangul(next.title) ? "ko" : undefined}>{next.title}</Link></div>}
+          <Link href="/#index">All works</Link>
         </nav>
       </main>
     </Portfolio>

@@ -14,7 +14,7 @@ export function FeedList({ selected }: { selected?: string }) {
     <main className="bf-list">
       <h1 className="sr-only">Blog</h1>
       <FilterStrip>
-        <Link href="/blog" aria-current={!selected ? "page" : undefined}>전체</Link>
+        <Link href="/blog" aria-current={!selected ? "page" : undefined}>All</Link>
         {filters.map(({ key, label }) => (
           <Link
             key={key}
@@ -35,13 +35,13 @@ export function FeedList({ selected }: { selected?: string }) {
       />
       <section className="bf-newsletter">
         <h2>Newsletter</h2>
-        <p>새 글이 올라오면 이메일로 알려드립니다.</p>
+        <p>Get an email when a new post is published.</p>
         <form
           action={`https://buttondown.com/api/emails/embed-subscribe/${process.env.NEXT_PUBLIC_BUTTONDOWN_USERNAME ?? "0dot77"}`}
           method="post"
         >
-          <input type="email" name="email" aria-label="이메일 주소" placeholder="이메일 주소" required />
-          <button type="submit">구독</button>
+          <input type="email" name="email" aria-label="Email address" placeholder="Email address" required />
+          <button type="submit">Subscribe</button>
         </form>
       </section>
     </main>

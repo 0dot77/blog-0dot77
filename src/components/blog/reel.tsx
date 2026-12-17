@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BlogMedia } from "@/lib/blog-feed";
+import { hasHangul } from "@/lib/english";
 
 const youtubeOrigin = "https://www.youtube-nocookie.com";
 
@@ -44,6 +45,7 @@ function FileVideo({ media, title }: { media: Extract<BlogMedia, { type: "video"
         poster={media.poster}
         preload="metadata"
         aria-label={title}
+        lang={hasHangul(title) ? "ko" : undefined}
         muted={muted}
         loop
         playsInline
@@ -55,9 +57,9 @@ function FileVideo({ media, title }: { media: Extract<BlogMedia, { type: "video"
         onPause={() => setPlaying(false)}
       />
       <div className="bf-video-controls">
-        <button type="button" onClick={togglePlayback}>{playing ? "멈춤" : "재생"}</button>
-        <button type="button" onClick={() => setMuted(!muted)}>{muted ? "소리 켜기" : "소리 끄기"}</button>
-        <button type="button" onClick={() => void ref.current?.requestFullscreen().catch(() => {})}>전체 화면</button>
+        <button type="button" onClick={togglePlayback}>{playing ? "Pause" : "Play"}</button>
+        <button type="button" onClick={() => setMuted(!muted)}>{muted ? "Unmute" : "Mute"}</button>
+        <button type="button" onClick={() => void ref.current?.requestFullscreen().catch(() => {})}>Full screen</button>
       </div>
     </div>
   );
@@ -190,7 +192,7 @@ export function Reel({ media, title }: { media: BlogMedia[]; title: string }) {
           const showPlayer = mounted.includes(index);
           return (
             <div className="bf-youtube" key={key} data-playable="" data-youtube={index}>
-              <a href={item.src} aria-label={title} tabIndex={showPlayer ? -1 : undefined} aria-hidden={showPlayer || undefined}>
+              <a href={item.src} aria-label={title} lang={hasHangul(title) ? "ko" : undefined} tabIndex={showPlayer ? -1 : undefined} aria-hidden={showPlayer || undefined}>
                 {item.poster ? (
                   /* The authored poster is served at its original resolution. */
                   // eslint-disable-next-line @next/next/no-img-element
@@ -203,6 +205,7 @@ export function Reel({ media, title }: { media: BlogMedia[]; title: string }) {
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                   allowFullScreen
                   title={title}
+                  lang={hasHangul(title) ? "ko" : undefined}
                   onLoad={({ currentTarget }) => listenToYouTube(currentTarget)}
                 />
               )}
@@ -210,7 +213,7 @@ export function Reel({ media, title }: { media: BlogMedia[]; title: string }) {
           );
         }
         return (
-          <a key={key} href={item.src} target="_blank" rel="noopener noreferrer" aria-label={item.alt || title}>
+          <a key={key} href={item.src} target="_blank" rel="noopener noreferrer" aria-label={item.alt || title} lang={hasHangul(item.alt || title) ? "ko" : undefined}>
             {/* Keep the original image dimensions and aspect ratio. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.src} alt={item.alt ?? title} />
