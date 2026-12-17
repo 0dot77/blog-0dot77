@@ -26,6 +26,30 @@ export default function Home() {
     <Portfolio home>
       <main>
         <Band />
+        <div className="md-edge md-text-grid md-activities">
+          <section className="md-running" aria-labelledby="md-tools-title">
+            <h2 className="md-section-title" id="md-tools-title">Tools for artists</h2>
+            <p><a href={tdCli.href} target="_blank" rel="noopener noreferrer">{tdCli.label}</a></p>
+            <p className="md-secondary">{tdCli.description}</p>
+            <p><Link href={tdCli.writeup}>작업 노트</Link></p>
+            <p><Link href={collection.href}>{collection.label}</Link></p>
+            <p className="md-secondary">{collection.description}</p>
+          </section>
+          {([
+            ["md-teaching-title", "Teaching", lectures],
+            ["md-workshops-title", "Workshops", workshops],
+          ] as const).map(([id, label, entries]) => (
+            <section key={id} aria-labelledby={id}>
+              <h2 className="md-section-title" id={id}>{label}</h2>
+              {entries.map(({ title, org, period }, i) => (
+                <div key={title}>
+                  {org !== entries[i - 1]?.org && <p className="md-secondary">{org}</p>}
+                  <p>{title} <span className="md-secondary">{period}</span></p>
+                </div>
+              ))}
+            </section>
+          ))}
+        </div>
         <section className="md-edge md-section md-text-grid" id="index" aria-labelledby="md-index-title">
           <h2 className="md-section-title" id="md-index-title">Index</h2>
           <div className="md-index">
@@ -40,10 +64,10 @@ export default function Home() {
                         <Link href={`/works/${work.slug}`} data-source={work.slug} data-fx={x} data-fy={y} data-fl={wavelength}>
                           {work.title}
                         </Link>
-                        {work.note && <p className="md-small">{work.note}</p>}
+                        {work.note && !work.context?.includes(work.note) && <p className="md-small">{work.note}</p>}
                       </div>
                       <p className="md-index-role">{work.role}</p>
-                      <p className="md-index-tech md-secondary">{work.tech.join(", ")}</p>
+                      {work.context && <p className="md-index-context md-secondary">{work.context}</p>}
                     </div>
                   );
                 })}
@@ -56,37 +80,16 @@ export default function Home() {
           <h2 className="md-section-title" id="md-information-title">Information</h2>
           <div className="md-information">
             <InformationRow label="Practice">
-              <p lang="en">I make tools for artists. I make art with tools.</p>
               <ul className="md-fields">
                 {Object.values(fields).map(({ label, korean }) => (
                   <li key={label}><span lang="en">{label}</span><span className="md-small">{korean}</span></li>
                 ))}
               </ul>
             </InformationRow>
-            {([["Teaching", lectures], ["Workshops", workshops]] as const).map(([label, entries]) => (
-              <InformationRow key={label} label={label}>
-                {entries.map(({ title, org, period }) => (
-                  <div className="md-information-entry" key={title}>
-                    <p>{title}</p><p>{org}</p><p className="md-secondary">{period}</p>
-                  </div>
-                ))}
-              </InformationRow>
-            ))}
             <InformationRow label="Education">
               {education.map(({ title, detail }) => (
                 <div className="md-information-entry" key={detail}><p>{title}</p><p className="md-secondary">{detail}</p></div>
               ))}
-            </InformationRow>
-            <InformationRow label="Tools for artists">
-              <div className="md-information-entry md-running">
-                <p><a href={tdCli.href} target="_blank" rel="noopener noreferrer">{tdCli.label}</a></p>
-                <p>{tdCli.description}</p>
-                <p><Link href={tdCli.writeup}>작업 노트</Link></p>
-              </div>
-              <div className="md-information-entry md-running">
-                <p><Link href={collection.href}>{collection.label}</Link></p>
-                <p>{collection.description}</p>
-              </div>
             </InformationRow>
             <InformationRow label="Toolset">
               {skills.map(({ category, detail }) => (

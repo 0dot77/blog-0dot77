@@ -278,6 +278,16 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
 }
 
 .md .md-section { align-items: start; }
+.md .md-activities { padding-top: 8px; margin-bottom: 32px; }
+.md .md-activities h2 { margin-bottom: 4px; }
+.md .md-activities a { transition: none; }
+
+@media (width >= 768px) {
+  .md .md-activities > :first-child { grid-column: 1 / 4; }
+  .md .md-activities > :nth-child(2) { grid-column: 4 / 9; }
+  .md .md-activities > :last-child { grid-column: 9 / -1; }
+}
+
 .md #index { padding-top: 4px; }
 .md #index h2 { padding-top: 4px; }
 .md #information { margin-top: 72px; padding-top: 12px; border-top: 1px solid var(--color-border); }
@@ -291,9 +301,9 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
   align-items: baseline;
 }
 
-.md .md-index-work { grid-column: span 4; }
+.md .md-index-work { grid-column: span 3; }
 .md .md-index-role { grid-column: span 2; }
-.md .md-index-tech { grid-column: span 3; }
+.md .md-index-context { grid-column: span 4; }
 .md .md-year-repeat { visibility: hidden; }
 .md .md-year-group + .md-year-group { margin-top: 6px; }
 .md .md-information { display: grid; gap: 24px; }
@@ -331,12 +341,13 @@ body:has(> .md) > pre[aria-hidden="true"] { display: none; }
   .md .md-display { font-size: 1.5rem; }
   .md .md-statement { bottom: 16px; }
   .md .md-text-grid { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+  .md .md-activities { padding-top: 4px; margin-bottom: 24px; row-gap: 16px; }
   .md :is(.md-section-title, .md-index, .md-information, .md-work-intro, .md-work-meta) { grid-column: 1; }
   .md #index h2 { padding-top: 0; }
   .md .md-index-row { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 8px; }
   .md .md-index-work { grid-area: 1 / 1; }
   .md .md-index-year { grid-area: 1 / 2; visibility: visible; color: var(--color-text-secondary); }
-  .md :is(.md-index-role, .md-index-tech) { grid-column: 1 / -1; color: var(--color-text-secondary); }
+  .md :is(.md-index-role, .md-index-context) { grid-column: 1 / -1; color: var(--color-text-secondary); }
   .md :is(.md-information-row, .md-information-entry, .md-fields) { grid-template-columns: minmax(0, 1fr); }
   .md :is(.md-information-row h3, .md-information-content, .md-information-entry p:nth-child(n)) { grid-column: 1; }
   .md :is(.md-information-row, .md-fields) { row-gap: 6px; }

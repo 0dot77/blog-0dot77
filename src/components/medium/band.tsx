@@ -19,8 +19,9 @@ export function Band() {
       </div>
       <FieldCanvas />
       <div className="md-statement md-display">
-        <p>예술과 기술을 잇고, 시스템으로 생각합니다.</p>
-        <p lang="en" className="md-secondary">Connecting art and technology — thinking in systems.</p>
+        <p lang="en">Technical Director</p>
+        <p>교육과 프로토타이핑을 통해 기술의 경험을 설계합니다.</p>
+        <p lang="en" className="md-secondary">I make tools for artists. I make art with tools.</p>
       </div>
     </div>
   );

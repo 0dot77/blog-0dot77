@@ -50,6 +50,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
         <div className="md-work-summary md-text-grid">
           <div className="md-work-intro">
             <h1 className="md-display">{work.title}</h1>
+            {work.context && <p>{work.context}</p>}
             {work.description && <p>{work.description}</p>}
             {work.links && (
               <ul className="md-running">
