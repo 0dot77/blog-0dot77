@@ -2,10 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import type { FieldSource } from "@/data/field";
-import type { FieldEngine } from "./field-engine";
-import { createScore, HZ } from "./field-score";
-
-const TICK_MS = 1000 / HZ;
+import { createFieldEngine, type FieldEngine } from "./field-engine";
+import { createScore } from "./field-score";
 
 function afterPaintAndIdle(load: () => void) {
   let idle: number | undefined;
@@ -60,16 +58,15 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   let visible = false;
   let lost = false;
   let compiling: FieldEngine | undefined;
-  let factory: typeof import("./field-engine")["createFieldEngine"] | undefined;
+  let ready = false;
+  let presented = false;
   let engine: FieldEngine | undefined;
   let frame = 0;
-  let previousTime = 0;
-  let accumulator = 0;
-  let tick = 0;
+  let pausedTime = 0;
+  let startedAt = 0;
   let resizeTimer: number | undefined;
   let resized = true;
   let stillPending = true;
-  let resetPending = false;
 
   dataset.field = "pending";
   dataset.fieldRunning = "0";
@@ -78,78 +75,69 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     return visible && !document.hidden && !lost && !events.signal.aborted;
   }
 
+  function fieldTime(now: number) {
+    return frame ? pausedTime + (now - startedAt) / 1000 : pausedTime;
+  }
+
   function stop() {
+    if (!frame) return;
+    pausedTime = fieldTime(performance.now());
     cancelAnimationFrame(frame);
     frame = 0;
-    previousTime = 0;
-    accumulator = 0;
     dataset.fieldRunning = "0";
   }
 
   function fallback() {
     stop();
     canvas.hidden = true;
+    presented = false;
     dataset.field = "css";
   }
 
-  function show(current: FieldEngine) {
-    if (current.draw(score.voices, tick / HZ)) {
-      if (canvas.hidden) canvas.hidden = false;
-      if (dataset.field !== current.mode) dataset.field = current.mode;
-    } else {
+  function show(current: FieldEngine, time: number) {
+    if (!current.draw(time)) {
       fallback();
+      return false;
     }
+    if (!presented) {
+      presented = true;
+      canvas.hidden = false;
+      dataset.field = current.mode;
+    }
+    return true;
   }
 
   function renderStill(current: FieldEngine) {
-    current.clear();
-    score = createScore(settings);
-    for (tick = 0; tick < 55; tick++) {
-      const time = tick / HZ;
-      if (tick % 11 === 0 && tick < 33) score.seed(tick / 11, time);
-      current.advance(score.voices, time);
-    }
+    const still = createScore(settings);
+    for (let i = 0; i < 3; i++) still.seed(i, i * 11 / 30);
+    current.setVoices(still.voices);
     stillPending = false;
-    show(current);
+    show(current, 55 / 30);
   }
 
   function animate(now: number) {
-    // Drop time after a stall or pause. Each processed tick has the same step size.
-    accumulator += Math.min(TICK_MS * 2, now - (previousTime || now));
-    previousTime = now;
-    try {
-      const current = engine;
-      if (!current || !eligible() || motion.matches) {
-        stop();
-        return;
-      }
-
-      const before = tick;
-      while (accumulator + 0.001 >= TICK_MS) {
-        accumulator -= TICK_MS;
-        const time = tick++ / HZ;
-        score.tick(time);
-        current.advance(score.voices, time);
-      }
-      if (before !== tick && tick >= 12) show(current);
-      if (frame) frame = requestAnimationFrame(animate);
-    } catch {
-      fallback();
+    const current = engine!;
+    const time = fieldTime(now);
+    if (time >= score.nextIdle) {
+      score.tick(time);
+      current.setVoices(score.voices);
     }
+    if (show(current, time)) frame = requestAnimationFrame(animate);
   }
 
   async function initialise() {
-    if (!factory || lost || compiling) return;
+    if (!ready || lost || compiling) return;
     let candidate: FieldEngine | undefined;
     try {
-      candidate = factory(canvas);
+      candidate = createFieldEngine(canvas);
       compiling = candidate;
       if (motion.matches) await document.fonts.ready;
       if (compiling !== candidate) return;
-      candidate.resize();
-      resized = false;
       await candidate.compile();
       if (compiling !== candidate) return;
+      candidate.resize();
+      resized = false;
+      if (!motion.matches) candidate.setVoices(score.voices);
       engine = candidate;
     } catch {
       if (candidate && compiling === candidate) candidate.dispose();
@@ -181,8 +169,7 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
         stop();
         if (stillPending) renderStill(engine);
       } else if (!frame) {
-        if (resetPending) engine.clear();
-        resetPending = false;
+        startedAt = performance.now();
         frame = requestAnimationFrame(animate);
         dataset.fieldRunning = "1";
       }
@@ -207,7 +194,9 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
 
   function select(source: FieldSource | undefined) {
     selected = source;
-    if (!motion.matches) score.select(source, tick / HZ);
+    if (!motion.matches && score.select(source, fieldTime(performance.now()))) {
+      engine?.setVoices(score.voices);
+    }
   }
 
   index?.addEventListener("pointerover", (event) => {
@@ -235,8 +224,10 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
     if (event.pointerType !== "touch") return;
     const source = sourceAt(event.target);
     if (!source || motion.matches) return;
-    score.select(source, tick / HZ);
-    score.select(selected, tick / HZ + 0.25);
+    const time = fieldTime(performance.now());
+    const pressed = score.select(source, time);
+    const released = score.select(selected, time + 0.25);
+    if (pressed || released) engine?.setVoices(score.voices);
   }, options);
 
   const intersection = new IntersectionObserver(([entry]) => {
@@ -252,11 +243,13 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   document.addEventListener("visibilitychange", update, options);
   motion.addEventListener("change", () => {
     stop();
-    tick = 0;
+    pausedTime = 0;
     score = createScore(settings);
-    if (!motion.matches) score.select(selected, 0);
+    if (!motion.matches) {
+      score.select(selected, 0);
+      engine?.setVoices(score.voices);
+    }
     stillPending = true;
-    resetPending = !motion.matches;
     update();
   }, options);
   canvas.addEventListener("webglcontextlost", (event) => {
@@ -276,13 +269,8 @@ function mountField(host: HTMLDivElement, band: HTMLElement, index: HTMLElement 
   }, options);
 
   const cancelLoad = afterPaintAndIdle(() => {
-    import("./field-engine").then(({ createFieldEngine }) => {
-      if (events.signal.aborted) return;
-      factory = createFieldEngine;
-      update();
-    }).catch(() => {
-      if (!events.signal.aborted) fallback();
-    });
+    ready = true;
+    update();
   });
 
   return () => {

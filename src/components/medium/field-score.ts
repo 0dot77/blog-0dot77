@@ -1,9 +1,6 @@
 import type { FieldSource } from "@/data/field";
-import { BANK_SIZE } from "./field-shaders";
+import { ATTACK, BANK_SIZE, RELEASE } from "./field-shaders";
 
-export const HZ = 30;
-export const ATTACK = 0.25;
-export const RELEASE = 0.5;
 export const IDLE_LEVEL = 0.4;
 
 type Voice = {
@@ -18,7 +15,7 @@ function smooth(lower: number, upper: number, value: number) {
   return t * t * (3 - 2 * t);
 }
 
-export function amplitudeAt(voice: Voice, time: number) {
+function amplitudeAt(voice: Voice, time: number) {
   const age = time - voice.start;
   const level = voice.automatic ? IDLE_LEVEL : 1 - 0.77 * smooth(1.6, 1.85, age);
   const release = time <= voice.end ? 1 : 1 - smooth(voice.end, voice.end + RELEASE, time);
@@ -28,7 +25,7 @@ export function amplitudeAt(voice: Voice, time: number) {
 export function createScore(sources: FieldSource[]) {
   const voices: Voice[] = [];
   let active: Voice | undefined;
-  let nextIdle = 0;
+  let nextIdle = sources.length ? 0 : Infinity;
   let nextWork = 0;
 
   function play(source: FieldSource, time: number, automatic: boolean) {
@@ -50,21 +47,28 @@ export function createScore(sources: FieldSource[]) {
     return voice;
   }
 
+  function prune(time: number) {
+    while (voices[0] && time - voices[0].end > 5.6) voices.shift();
+  }
+
   return {
     voices,
+    get nextIdle() { return nextIdle; },
     select(source: FieldSource | undefined, time: number) {
-      if (active?.source === source) return;
+      if (active?.source === source) return false;
+      prune(time);
       if (active) active.end = time;
       for (const voice of voices) {
         if (voice.automatic) voice.end = Math.min(voice.end, time);
       }
       active = undefined;
       if (source) active = play(source, time, false);
-      nextIdle = time + 3;
+      nextIdle = active ? Infinity : time + 3;
+      return true;
     },
     tick(time: number) {
-      while (voices[0] && time - voices[0].end > 5.6) voices.shift();
-      if (!active && sources.length && time >= nextIdle) {
+      prune(time);
+      if (time >= nextIdle) {
         play(sources[nextWork], time, true);
         nextWork = (nextWork + 1) % sources.length;
         nextIdle = time + 3;

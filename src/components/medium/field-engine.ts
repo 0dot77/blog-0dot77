@@ -1,185 +1,142 @@
-import {
-  BufferGeometry, ClampToEdgeWrapping, Float32BufferAttribute, HalfFloatType, LinearFilter,
-  Mesh, OrthographicCamera, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, Vector4,
-  WebGLRenderer, WebGLRenderTarget,
-} from "three";
-import { amplitudeAt, HZ, IDLE_LEVEL, type FieldVoices } from "./field-score";
-import {
-  analyticShader, BANK_SIZE, DPR_CAP, shadowShader, SPEED_SQUARED, stepShader, SUBSTEPS, vertexShader,
-} from "./field-shaders";
+import { IDLE_LEVEL, type FieldVoices } from "./field-score";
+import { BANK_SIZE, fragmentShader, vertexShader } from "./field-shaders";
+
+const DPR_CAP = 2;
+const OPEN_SPAN = 1_000_000;
 
 export function createFieldEngine(canvas: HTMLCanvasElement) {
   const attributes = {
     antialias: false, alpha: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true,
   };
-  const context = canvas.getContext("webgl2", attributes);
-  if (!(context instanceof WebGL2RenderingContext) || context.isContextLost()) throw new Error("WebGL2 unavailable");
+  const context = (canvas.getContext("webgl2", attributes) ??
+    canvas.getContext("webgl", attributes)) as WebGL2RenderingContext | WebGLRenderingContext | null;
+  if (!context || context.isContextLost() ||
+      !context.getShaderPrecisionFormat(context.FRAGMENT_SHADER, context.HIGH_FLOAT)?.precision) {
+    throw new Error("High-precision WebGL unavailable");
+  }
 
   const gl = context;
-  const renderer = new WebGLRenderer({ canvas, context: gl, ...attributes });
-  renderer.autoClear = false;
-  renderer.setClearColor(0, 0);
-  let shaderFailed = false;
-  renderer.debug.onShaderError = () => { shaderFailed = true; };
+  const program = gl.createProgram();
+  const vertex = gl.createShader(gl.VERTEX_SHADER);
+  const fragment = gl.createShader(gl.FRAGMENT_SHADER);
+  const buffer = gl.createBuffer();
+  let disposed = false;
 
-  const scene = new Scene();
-  const camera = new OrthographicCamera();
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const state = { value: null as WebGLRenderTarget["texture"] | null };
-  const slots = Array.from({ length: BANK_SIZE }, () => new Vector4());
-  const timing = Array.from({ length: BANK_SIZE }, () => new Vector4());
-  const uniforms = {
-    state,
-    sources: { value: slots },
-    timing: { value: timing },
-    sourceCount: { value: 0 },
-    resolution: { value: new Vector2() },
-    grid: { value: new Vector2() },
-    quiet: { value: new Vector4() },
-    ground: { value: new Vector3() },
-    light: { value: new Vector3() },
-  };
-  const materials = [stepShader, shadowShader, analyticShader].map((fragmentShader) =>
-    new ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false }),
-  );
-  const [step, shadow, analytic] = materials;
-  const triangle = new Mesh(geometry, analytic);
-  triangle.frustumCulled = false;
-  scene.add(triangle);
+  function dispose() {
+    disposed = true;
+    gl.deleteProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    gl.deleteBuffer(buffer);
+  }
 
+  if (!program || !vertex || !fragment || !buffer) {
+    dispose();
+    throw new Error("Could not allocate WebGL resources");
+  }
   const band = canvas.closest(".md-band")!;
   const statement = band.querySelector(".md-statement")!;
-  const style = getComputedStyle(band);
-  for (const [token, color] of [["--color-bg", uniforms.ground.value], ["--color-text", uniforms.light.value]] as const) {
-    const rgb = Number.parseInt(style.getPropertyValue(token).trim().slice(1), 16);
-    color.set((rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
-  }
-
-  let floatSupported = !!(gl.getExtension("EXT_color_buffer_float") ||
-    gl.getExtension("EXT_color_buffer_half_float"));
-  let read: WebGLRenderTarget | undefined;
-  let write: WebGLRenderTarget | undefined;
-  const displaySize = new Vector3();
-
-  function clear() {
-    for (const target of [read, write]) {
-      if (!target) continue;
-      renderer.setRenderTarget(target);
-      renderer.clear(true, false, false);
-    }
-    renderer.setRenderTarget(null);
-  }
-
-  function resize() {
-    const bounds = band.getBoundingClientRect();
-    const text = statement.getBoundingClientRect();
-    const { width, height } = bounds;
-    const ratio = Math.min(devicePixelRatio, DPR_CAP);
-    const quiet = new Vector4(
-      (text.left - bounds.left) / width, (bounds.bottom - text.bottom) / height,
-      (text.right - bounds.left) / width, (bounds.bottom - text.top) / height,
-    );
-    if (displaySize.x === width && displaySize.y === height && displaySize.z === ratio) {
-      const changed = !uniforms.quiet.value.equals(quiet);
-      uniforms.quiet.value.copy(quiet);
-      return changed;
-    }
-
-    displaySize.set(width, height, ratio);
-    renderer.setDrawingBufferSize(width, height, ratio);
-    renderer.getDrawingBufferSize(uniforms.resolution.value);
-    uniforms.quiet.value.copy(quiet);
-    const cell = Math.max(3, Math.sqrt(width * height / 83000));
-    const columns = Math.max(1, Math.floor(width / cell));
-    const rows = Math.max(1, Math.floor(height / cell));
-    uniforms.grid.value.set(columns, rows);
-    if (!floatSupported || (read?.width === columns && read.height === rows)) return true;
-
-    read?.dispose();
-    write?.dispose();
-    const options = {
-      format: RGBAFormat, type: HalfFloatType, depthBuffer: false, stencilBuffer: false,
-      generateMipmaps: false, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping,
-      minFilter: LinearFilter, magFilter: LinearFilter,
-    };
-    read = new WebGLRenderTarget(columns, rows, options);
-    write = new WebGLRenderTarget(columns, rows, options);
-    for (const target of [read, write]) {
-      renderer.setRenderTarget(target);
-      floatSupported = floatSupported && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-    }
-    renderer.setRenderTarget(null);
-    if (floatSupported) clear();
-    else {
-      read.dispose();
-      write.dispose();
-      read = write = undefined;
-    }
-    return true;
-  }
-
-  function fillSlots(voices: FieldVoices, time: number, forcing: boolean) {
-    const { x: width, y: height } = uniforms.grid.value;
-    let count = 0;
-    for (const voice of voices) {
-      const { source, start, end, automatic } = voice;
-      const strength = forcing ? amplitudeAt(voice, time) : (automatic ? IDLE_LEVEL : 1);
-      if (strength === 0) continue;
-
-      const frequency = 2 * Math.PI * Math.sqrt(SPEED_SQUARED) / source.wavelength;
-      const phase = frequency * (time - start) * HZ * SUBSTEPS;
-      slots[count].set(source.x * width, (1 - source.y) * height, frequency,
-        forcing ? 0.22 * strength * Math.sin(phase) : strength);
-      timing[count].set(time - start, Math.min(time + 1, end) - start, Number(automatic), 0);
-      count++;
-    }
-    uniforms.sourceCount.value = count;
-  }
+  let timeUniform: WebGLUniformLocation | null;
+  let resolutionUniform: WebGLUniformLocation | null;
+  let gridUniform: WebGLUniformLocation | null;
+  let quietUniform: WebGLUniformLocation | null;
+  let sourceUniform: WebGLUniformLocation | null;
+  let spanUniform: WebGLUniformLocation | null;
+  let countUniform: WebGLUniformLocation | null;
+  const sourceData = new Float32Array(BANK_SIZE * 4);
+  const spanData = new Float32Array(BANK_SIZE * 2);
+  let epoch = 0;
+  let width = 0;
+  let height = 0;
+  let ratio = 0;
+  let quiet: number[] = [];
 
   return {
-    get mode() { return read ? "sim" as const : "analytic" as const; },
-    resize,
-    clear,
+    mode: "glsl" as const,
     async compile() {
-      // Start each compile before yielding, while the canvas is hidden.
-      const passes = read ? materials : [analytic];
-      const jobs = passes.map((material) => {
-        triangle.material = material;
-        renderer.setRenderTarget(material === step ? write ?? null : null);
-        return renderer.compileAsync(scene, camera);
-      });
-      renderer.setRenderTarget(null);
-      await Promise.all(jobs);
-    },
-    advance(voices: FieldVoices, time: number) {
-      if (!read || !write) return;
-      triangle.material = step;
-      for (let substep = 0; substep < SUBSTEPS; substep++) {
-        fillSlots(voices, time + substep / (HZ * SUBSTEPS), true);
-        state.value = read.texture;
-        renderer.setRenderTarget(write);
-        renderer.render(scene, camera);
-        [read, write] = [write, read];
+      const parallel = gl.getExtension("KHR_parallel_shader_compile");
+      gl.shaderSource(vertex, vertexShader);
+      gl.shaderSource(fragment, fragmentShader);
+      gl.compileShader(vertex);
+      gl.compileShader(fragment);
+      gl.attachShader(program, vertex);
+      gl.attachShader(program, fragment);
+      gl.linkProgram(program);
+
+      while (parallel && !disposed && !gl.isContextLost() &&
+             !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+        await new Promise((resolve) => setTimeout(resolve, 16));
       }
+      if (disposed) return;
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || "Could not link the field shaders");
+      }
+
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const position = gl.getAttribLocation(program, "position");
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+      timeUniform = gl.getUniformLocation(program, "uTime");
+      resolutionUniform = gl.getUniformLocation(program, "uResolution");
+      gridUniform = gl.getUniformLocation(program, "uGrid");
+      quietUniform = gl.getUniformLocation(program, "uQuiet");
+      sourceUniform = gl.getUniformLocation(program, "uSource[0]");
+      spanUniform = gl.getUniformLocation(program, "uSpan[0]");
+      countUniform = gl.getUniformLocation(program, "uCount");
+      const style = getComputedStyle(band);
+      for (const [token, name] of [["--color-bg", "uGround"], ["--color-text", "uLight"]]) {
+        const rgb = Number.parseInt(style.getPropertyValue(token).trim().slice(1), 16);
+        gl.uniform3f(gl.getUniformLocation(program, name), (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
+      }
+      gl.uniform1f(gl.getUniformLocation(program, "uIdleLevel"), IDLE_LEVEL);
     },
-    draw(voices: FieldVoices, time: number) {
+    resize() {
+      const bounds = band.getBoundingClientRect();
+      const text = statement.getBoundingClientRect();
+      const dpr = Math.min(devicePixelRatio, DPR_CAP);
+      const nextQuiet = [
+        (text.left - bounds.left) / bounds.width, (bounds.bottom - text.bottom) / bounds.height,
+        (text.right - bounds.left) / bounds.width, (bounds.bottom - text.top) / bounds.height,
+      ];
+      const quietChanged = nextQuiet.some((value, i) => value !== quiet[i]);
+      if (quietChanged) {
+        quiet = nextQuiet;
+        gl.uniform4fv(quietUniform, quiet);
+      }
+      if (width === bounds.width && height === bounds.height && ratio === dpr) return quietChanged;
+
+      ({ width, height } = bounds);
+      ratio = dpr;
+      canvas.width = Math.floor(width * ratio);
+      canvas.height = Math.floor(height * ratio);
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.uniform2f(resolutionUniform, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      const cell = Math.max(3, Math.sqrt(width * height / 83000));
+      gl.uniform2f(gridUniform, Math.max(1, Math.floor(width / cell)), Math.max(1, Math.floor(height / cell)));
+      return true;
+    },
+    setVoices(voices: FieldVoices) {
+      epoch = voices.length ? Math.min(...voices.map(({ start }) => start)) : 0;
+      voices.forEach(({ source, start, end, automatic }, i) => {
+        sourceData.set([source.x, source.y, source.wavelength, Number(automatic)], i * 4);
+        spanData.set([start - epoch, Math.min(end - epoch, OPEN_SPAN)], i * 2);
+      });
+      if (voices.length) {
+        gl.uniform4fv(sourceUniform, sourceData);
+        gl.uniform2fv(spanUniform, spanData);
+      }
+      gl.uniform1i(countUniform, voices.length);
+    },
+    draw(time: number) {
       if (gl.isContextLost()) return false;
-      triangle.material = read ? shadow : analytic;
-      state.value = read?.texture ?? null;
-      if (!read) fillSlots(voices, time, false);
-      renderer.setRenderTarget(null);
-      renderer.render(scene, camera);
-      return !shaderFailed && !gl.isContextLost();
+      gl.uniform1f(timeUniform, time - epoch);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return true;
     },
-    dispose() {
-      renderer.setRenderTarget(null);
-      read?.dispose();
-      write?.dispose();
-      geometry.dispose();
-      for (const material of materials) material.dispose();
-      renderer.dispose();
-    },
+    dispose,
   };
 }
 
