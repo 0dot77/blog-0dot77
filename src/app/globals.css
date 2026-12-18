@@ -374,31 +374,41 @@ html:has(.md-archive) { scroll-padding-top: 70px; }
 .md :is(#index, #information) { padding-bottom: clamp(36px, 6svh, 80px); }
 .md :is(#index, #information) h1 { font-size: 20px; font-weight: 450; }
 .md #index h1 { margin-bottom: 32px; }
-.md .md-year-group + .md-year-group { margin-top: 58px; }
+.md .md-index { --md-index-size: clamp(19px, 1.7vw, 28px); }
+.md .md-year-group {
+  display: grid;
+  grid-template-columns: 23% minmax(0, 1fr);
+  border-top: 1px solid rgb(173 181 199 / .3);
+}
+.md .md-year-group + .md-year-group { margin-top: 44px; }
+.md .md-index-year { padding-top: 12px; line-height: calc(var(--md-index-size) * 1.25); }
 .md .md-index-row {
   display: grid;
   position: relative;
-  grid-template-columns: 14% 65% 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30%);
+  column-gap: 32px;
   align-items: baseline;
-  padding-block: 10px;
+  padding-block: 12px;
 }
+.md .md-index-row + .md-index-row { border-top: 1px solid rgb(173 181 199 / .12); }
 
 .md .md-index-work {
   display: block;
-  padding-right: 22px;
-  font-size: clamp(19px, 1.85vw, 32px);
+  text-decoration-line: none;
+  font-size: var(--md-index-size);
   letter-spacing: -.025em;
   line-height: 1.25;
   text-wrap: balance;
 }
 
+.md .md-index-role { text-wrap: pretty; }
 .md .md-index-work::after { content: ""; position: absolute; inset: 0; }
 .md .md-index-year, .md .md-index-role { color: #adb5c7; }
 .md .md-index-work:is(:hover, :focus-visible)::before {
   content: "";
   position: absolute;
   top: 50%;
-  left: calc(14% - 16px);
+  left: -16px;
   translate: -50% -50%;
   width: 6px;
   height: 6px;
@@ -456,10 +466,10 @@ html:has(.md-archive) { scroll-padding-top: 70px; }
   .md.md-archive .md-header nav { justify-content: space-between; gap: 0 10px; font-size: 15px; }
   .md.md-archive .md-band { height: 60px; }
   html:has(.md-archive) { scroll-padding-top: 92px; }
-  .md .md-index-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding: 12px 0 12px 14px; }
-  .md .md-index-work { grid-area: 1 / 1; min-height: auto; }
-  .md .md-index-year { grid-area: 1 / 2; }
-  .md .md-index-role { grid-column: 1 / -1; }
+  .md .md-year-group { grid-template-columns: minmax(0, 1fr); }
+  .md .md-year-group + .md-year-group { margin-top: 32px; }
+  .md .md-index-year { padding-top: 10px; line-height: 1.4; }
+  .md .md-index-row { grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding: 12px 0 12px 14px; }
   .md .md-index-year, .md .md-index-role { font-size: 14px; }
   .md .md-index-work:is(:hover, :focus-visible)::before { left: -2px; }
   .md #information { display: block; }
