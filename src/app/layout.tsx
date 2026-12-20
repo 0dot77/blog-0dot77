@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import AsciiDolphin from "@/components/AsciiDolphin";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
       <body className="antialiased">
         {children}
         <AsciiDolphin />
+        <Analytics />
       </body>
     </html>
   );
