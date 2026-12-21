@@ -116,7 +116,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
                   width={width}
                   height={height}
                   alt={`${work.title} — photo ${index + 1} of ${images.length}`}
-                  sizes={index === 0 ? "100vw" : "(width < 768px) 100vw, 50vw"}
+                  sizes={index === 0 ? "100vw" : "(width < 768px) 100vw, (width < 1280px) 50vw, 33vw"}
                   priority={index === 0}
                 />
                 {credit && <figcaption className="md-small">{credit}</figcaption>}
