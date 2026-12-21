@@ -448,6 +448,12 @@ html:has(.md-archive) { scroll-padding-top: 70px; }
 .md .md-work-intro { grid-column: span 7; display: grid; align-content: start; gap: 16px; }
 .md .md-work-meta { grid-column: 9 / -1; display: grid; align-content: start; gap: 8px; }
 .md .md-work-meta > div { display: grid; grid-template-columns: minmax(48px, 1fr) minmax(0, 3fr); gap: var(--md-gap); }
+.md .md-work-gallery { margin-top: 56px; columns: 2; column-gap: var(--md-gap); }
+.md .md-work-gallery figure { break-inside: avoid; margin-bottom: var(--md-gap); }
+.md .md-work-gallery img { display: block; width: 100%; height: auto; background: var(--color-text-secondary); }
+.md .md-work-gallery .md-work-cover { column-span: all; margin-bottom: calc(var(--md-gap) * 2); }
+.md .md-work-gallery .md-work-cover img { width: auto; max-width: 100%; max-height: 85svh; }
+.md .md-work-gallery figcaption { margin-top: 4px; }
 .md .md-connected { margin-top: 64px; }
 .md .md-connected h2 { margin-bottom: 8px; }
 .md .md-connected :is(h2, li) .md-small { margin-inline-start: .5em; }
@@ -479,6 +485,7 @@ html:has(.md-archive) { scroll-padding-top: 70px; }
   .md .md-information-intro [lang="ko"] { font-size: 15px; }
   .md .md-contact { font-size: 15px; column-gap: 22px; margin-top: 48px; }
   .md .md-work-summary { margin-top: 28px; row-gap: 28px; }
+  .md .md-work-gallery { margin-top: 36px; columns: 1; }
 }
 
 /* Blog feed */

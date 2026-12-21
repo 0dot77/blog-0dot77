@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { KoreanNames } from "@/components/medium/korean-names";
 import { Portfolio } from "@/components/medium/portfolio";
+import { workImages } from "@/data/work-images";
 import { fields, getConnectedWorks, getWorkFields, publicWorks } from "@/data/works";
 import { english, hasHangul } from "@/lib/english";
 
@@ -20,7 +22,22 @@ function getPublicWork(slug: string) {
 
 export async function generateMetadata({ params }: WorkPageProps): Promise<Metadata> {
   const work = getPublicWork((await params).slug);
-  return { title: `${work.title} — 0dot77` };
+  const title = `${work.title} — 0dot77`;
+  const cover = workImages[work.slug]?.[0];
+  return {
+    title,
+    // A page-level openGraph replaces the layout's, so repeat the shared fields.
+    ...(cover && {
+      openGraph: {
+        title,
+        url: `/works/${work.slug}`,
+        siteName: "0dot77",
+        locale: "en_US",
+        type: "website",
+        images: [{ url: cover.src, width: cover.width, height: cover.height }],
+      },
+    }),
+  };
 }
 
 export default async function WorkPage({ params }: WorkPageProps) {
@@ -28,6 +45,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
 
   const workFields = getWorkFields(work);
   const connected = getConnectedWorks(work);
+  const images = workImages[work.slug] ?? [];
   const index = publicWorks.indexOf(work);
   const previous = index > 0 ? publicWorks[index - 1] : undefined;
   const next = index >= 0 ? publicWorks[index + 1] : undefined;
@@ -89,6 +107,23 @@ export default async function WorkPage({ params }: WorkPageProps) {
             </dl>
           )}
         </div>
+        {images.length > 0 && (
+          <section className="md-work-gallery" aria-label="Photos">
+            {images.map(({ src, width, height, credit }, index) => (
+              <figure key={src} className={index === 0 ? "md-work-cover" : undefined}>
+                <Image
+                  src={src}
+                  width={width}
+                  height={height}
+                  alt={`${work.title} — photo ${index + 1} of ${images.length}`}
+                  sizes={index === 0 ? "100vw" : "(width < 768px) 100vw, 50vw"}
+                  priority={index === 0}
+                />
+                {credit && <figcaption className="md-small">{credit}</figcaption>}
+              </figure>
+            ))}
+          </section>
+        )}
         {connected.length > 0 && (
           <section className="md-connected">
             <h2>Connected works <span className="md-small" lang="ko">같은 기술을 쓴 작업</span></h2>
