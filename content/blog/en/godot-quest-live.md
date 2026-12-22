@@ -49,24 +49,8 @@ Quest Live Spatial 0.3.0 is an optional plugin in the same repository.
 - Wireless ADB (Android's debugging connection) is not encrypted. Use it only on a Wi-Fi you trust.
 - Alignment accuracy with the real room, recovery from sleep and depth occlusion are not verified yet.
 
-## One day
-
-December 22, Korea time.
-
-- 00:10 First version and repository
-- 13:34 Connected to a real Quest 3
-- 13:44 Smoother movement
-- 14:50 v1.0.0
-- 14:55 Published on GitHub
-- 15:12 Submitted to the Godot Asset Store
-- 15:22 Started on Spatial
-- 16:39 Wireless ADB
-- 17:50 Imported the scanned room
-- 18:31 Confirmed hand and controller tracking
-- 18:36 Submitted 1.1.0 to the store
-
 ## Where it stands
 
-The only GitHub release is [v1.0.0](https://github.com/0dot77/godot-quest-live/releases/tag/v1.0.0), and Spatial and wireless ADB are not part of it. 1.1.0 is in the repository as a development version. As of 18:36 on December 22, the store submission was waiting for review.
+The only GitHub release is [v1.0.0](https://github.com/0dot77/godot-quest-live/releases/tag/v1.0.0), and Spatial and wireless ADB are not part of it. 1.1.0 is in the repository as a development version. As of December 22, the store submission was waiting for review.
 
 Test conditions are in [compatibility.md](https://github.com/0dot77/godot-quest-live/blob/main/docs/compatibility.md), and Spatial is described in [scene-mesh.md](https://github.com/0dot77/godot-quest-live/blob/main/docs/scene-mesh.md).

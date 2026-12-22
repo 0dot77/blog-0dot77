@@ -49,24 +49,8 @@ Quest 3에서 씬을 10번 연속으로 교체했다. 10번 모두 성공했고 
 - 무선 ADB(Android 디버깅 연결)는 암호화되지 않는다. 믿을 수 있는 Wi-Fi에서만 써야 한다.
 - 실제 방과의 정렬 정확도, 절전 후 복귀, 깊이 가림은 아직 확인하지 못했다.
 
-## 하루의 흐름
-
-12월 22일, 한국 시간.
-
-- 00:10 첫 버전과 저장소
-- 13:34 Quest 3 실기기 연결
-- 13:44 움직임 개선
-- 14:50 v1.0.0
-- 14:55 GitHub 공개
-- 15:12 Godot Asset Store 제출
-- 15:22 Spatial 개발 시작
-- 16:39 무선 ADB
-- 17:50 스캔한 방 가져오기 성공
-- 18:31 손과 컨트롤러 추적 확인
-- 18:36 스토어에 1.1.0 제출
-
 ## 지금 상태
 
-GitHub 릴리스는 [v1.0.0](https://github.com/0dot77/godot-quest-live/releases/tag/v1.0.0) 하나이고, Spatial과 무선 ADB는 여기에 들어 있지 않다. 1.1.0은 저장소에 개발 버전으로 있다. 스토어 제출은 12월 22일 18:36 기준으로 심사 대기 중이다.
+GitHub 릴리스는 [v1.0.0](https://github.com/0dot77/godot-quest-live/releases/tag/v1.0.0) 하나이고, Spatial과 무선 ADB는 여기에 들어 있지 않다. 1.1.0은 저장소에 개발 버전으로 있다. 스토어 제출은 12월 22일 기준으로 심사 대기 중이다.
 
 측정 조건은 [compatibility.md](https://github.com/0dot77/godot-quest-live/blob/main/docs/compatibility.md), Spatial 설명은 [scene-mesh.md](https://github.com/0dot77/godot-quest-live/blob/main/docs/scene-mesh.md)에 있다.
