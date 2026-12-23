@@ -34,6 +34,11 @@ fmContentType: daily_post
 
 ---
 
+## Result
+[Daily Immersive - 068, Color Flow](https://youtu.be/iCh-jWGOGQg)
+
+---
+
 ## One Line Summary
 
 물건의 색이 방 전체를 칠하고, 손끝을 거쳐 조명까지 옮겨가는 흐름을 만들었음.
