@@ -388,5 +388,5 @@ export const navigation = [
 export const contacts = [
   { label: "yty0706@gmail.com", href: "mailto:yty0706@gmail.com" },
   { label: "GitHub", href: "https://github.com/0dot77", external: true },
-  { label: "Instagram", href: "https://instagram.com/0dot77", external: true },
+  { label: "Instagram", href: "https://www.instagram.com/zerodotsevenseven/", external: true },
 ];
