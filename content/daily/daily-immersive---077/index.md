@@ -1,5 +1,5 @@
 ---
-title: Daily Immersive - 078
+title: Daily Immersive - 077
 summary: ""
 tags: ["visionos", "dailyimmersive"]
 date: 2027-01-01
@@ -29,7 +29,7 @@ fmContentType: daily_post
 
 ## Result
 
-[Daily Immersive - 078, 구름에서 온 붉은 양 — 천장 구름을 방 안에 내려놓는 새해 실험](https://youtu.be/sVI5xI38t-k)
+[Daily Immersive - 077, 구름에서 온 붉은 양 — 천장 구름을 방 안에 내려놓는 새해 실험](https://youtu.be/sVI5xI38t-k)
 
 첫 구름을 내려놓자 흰 양이 붉은 양으로 변하며 울었고, 두 번째 구름을 내린 뒤 천장에 해가 떠올랐음. 세 번째와 네 번째 구름까지 내려놓자 어느새 네 마리가 모임.
 
