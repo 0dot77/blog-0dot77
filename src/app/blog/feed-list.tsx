@@ -17,7 +17,7 @@ export function FeedList({ lang = "ko", selected }: { lang?: Lang; selected?: st
     <main className="archive" lang={lang}>
       <header className="page-title">
         <h1>Blog</h1>
-        <p>{ko ? "기술을 실험하고, 만들고, 가르치며 쓴 글입니다." : "Notes on building, testing and teaching creative technology."}</p>
+        <p>{ko ? "실험하고 경험하고 고민하는 공간" : "A space to experiment, experience, and reflect"}</p>
         <nav aria-label="Language">
           <Link href="/blog" aria-current={ko ? "page" : undefined}>KR</Link>
           <Link href="/blog?lang=en" aria-current={!ko ? "page" : undefined}>EN</Link>
