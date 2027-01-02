@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FeedList } from "@/components/blog/feed-list";
+import { FeedList } from "../../feed-list";
 import { getBlogFilters } from "@/lib/blog-feed";
 
 export const dynamicParams = false;

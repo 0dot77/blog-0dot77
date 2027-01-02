@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { marked, type TokenizerExtension, type RendererExtension } from "marked";
 
 const markExtension: TokenizerExtension & RendererExtension = {
@@ -82,16 +81,21 @@ export default function AdminPage() {
     return marked.parse(content || "", { async: false }) as string;
   }, [content]);
 
-  const fetchPosts = useCallback(async () => {
+  const loadPosts = useCallback(async (): Promise<PostMeta[] | undefined> => {
     const res = await fetch("/api/admin/posts");
     if (res.status === 401) {
       router.push("/admin/login");
       return;
     }
-    const data = await res.json();
-    setPosts(data);
-    setLoading(false);
+    return res.json();
   }, [router]);
+
+  const fetchPosts = useCallback(() => loadPosts().then(data => {
+    if (data) {
+      setPosts(data);
+      setLoading(false);
+    }
+  }), [loadPosts]);
 
   useEffect(() => {
     fetchPosts();
@@ -233,10 +237,6 @@ export default function AdminPage() {
     setCollectionLoading(false);
   }
 
-  useEffect(() => {
-    if (section === "collection") fetchCollections();
-  }, [section]);
-
   function resetCollectionForm() {
     setEditId("");
     setColTitle("");
@@ -300,40 +300,40 @@ export default function AdminPage() {
   function renderPostsTab() {
     if (view === "editor") {
       return (
-        <div className="max-w-[90rem] mx-auto px-6 py-20">
+        <div className="max-w-[90rem] mx-auto">
           <div className="flex items-center justify-between mb-8">
             <button
               onClick={() => setView("list")}
-              className="font-(family-name:--font-mono) text-xs text-text-secondary hover:text-accent transition-colors"
+              className="font-(family-name:--font-mono) text-xs text-text-secondary hover:text-teal transition-colors"
             >
               &larr; Back
             </button>
             <button
               onClick={handleSave}
               disabled={saving || !slug || !title}
-              className="bg-accent/10 border border-accent/30 text-accent rounded-lg px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-accent/20 transition-colors disabled:opacity-40"
+              className="bg-teal/10 border border-teal/30 text-teal rounded-sm px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-teal/20 transition-colors disabled:opacity-40"
             >
               {saving ? "Saving..." : "Save & Deploy"}
             </button>
           </div>
 
           {error && (
-            <div className="mb-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-2 text-sm text-red-400 font-(family-name:--font-mono)">
+            <div className="mb-4 rounded-sm border border-red-400/30 bg-red-400/10 px-4 py-2 text-sm text-red-400 font-(family-name:--font-mono)">
               {error}
             </div>
           )}
 
           <div className="space-y-4 mb-6">
-            <div className="flex gap-1 font-(family-name:--font-mono) text-xs border border-border rounded-lg overflow-hidden w-fit [&>button:focus-visible]:outline-offset-[-5px]!">
+            <div className="flex gap-1 font-(family-name:--font-mono) text-xs border border-border rounded-sm overflow-hidden w-fit">
               <button
                 onClick={() => setLang("ko")}
-                className={`px-3 py-1.5 transition-colors ${lang === "ko" ? "bg-accent/20 text-accent" : "text-text-secondary hover:text-text"}`}
+                className={`px-3 py-1.5 transition-colors ${lang === "ko" ? "bg-teal/20 text-teal" : "text-text-secondary hover:text-text"}`}
               >
                 KR
               </button>
               <button
                 onClick={() => setLang("en")}
-                className={`px-3 py-1.5 transition-colors ${lang === "en" ? "bg-accent/20 text-accent" : "text-text-secondary hover:text-text"}`}
+                className={`px-3 py-1.5 transition-colors ${lang === "en" ? "bg-teal/20 text-teal" : "text-text-secondary hover:text-text"}`}
               >
                 EN
               </button>
@@ -343,22 +343,22 @@ export default function AdminPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-text text-lg font-medium placeholder:text-text-secondary focus:border-accent"
+              className="w-full bg-surface border border-border rounded-sm px-4 py-2.5 text-text text-lg font-medium placeholder:text-text-secondary focus:outline-none focus:border-teal"
             />
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <input
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 placeholder="slug-url"
                 disabled={isEdit}
-                className="flex-1 bg-surface border border-border rounded-lg px-4 py-2 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:border-accent disabled:opacity-50"
+                className="min-w-0 flex-1 bg-surface border border-border rounded-sm px-4 py-2 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:outline-none focus:border-teal disabled:opacity-50"
               />
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="bg-surface border border-border rounded-lg px-4 py-2 text-sm text-text font-(family-name:--font-mono) focus:border-accent"
+                className="bg-surface border border-border rounded-sm px-4 py-2 text-sm text-text font-(family-name:--font-mono) focus:outline-none focus:border-teal"
               />
             </div>
             <input
@@ -366,11 +366,11 @@ export default function AdminPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Short description"
-              className="w-full bg-surface border border-border rounded-lg px-4 py-2 text-sm text-text placeholder:text-text-secondary focus:border-accent"
+              className="w-full bg-surface border border-border rounded-sm px-4 py-2 text-sm text-text placeholder:text-text-secondary focus:outline-none focus:border-teal"
             />
           </div>
 
-          <div className="flex gap-4 h-[60vh]">
+          <div className="grid gap-4 md:grid-cols-2 min-h-[60vh]">
             <textarea
               ref={textareaRef}
               value={content}
@@ -379,10 +379,10 @@ export default function AdminPage() {
               onPaste={handlePaste}
               onDragOver={(e) => e.preventDefault()}
               placeholder="Write markdown here... (drag & drop or paste images)"
-              className="w-1/2 bg-surface border border-border rounded-lg px-4 py-3 text-sm text-text font-(family-name:--font-mono) leading-relaxed placeholder:text-text-secondary focus:border-accent resize-none"
+              className="min-w-0 h-[60vh] bg-surface border border-border rounded-sm px-4 py-3 text-sm text-text font-(family-name:--font-mono) leading-relaxed placeholder:text-text-secondary focus:outline-none focus:border-teal resize-none"
             />
             <div
-              className="w-1/2 bg-surface border border-border rounded-lg px-6 py-4 overflow-y-auto prose"
+              className="min-w-0 h-[60vh] bg-surface border border-border rounded-sm px-6 py-4 overflow-y-auto prose"
               dangerouslySetInnerHTML={{ __html: previewHtml }}
             />
           </div>
@@ -391,10 +391,10 @@ export default function AdminPage() {
     }
 
     return (
-      <div className="max-w-2xl mx-auto px-6 py-20">
+      <div className="max-w-5xl mx-auto">
         <button
           onClick={handleNew}
-          className="bg-accent/10 border border-accent/30 text-accent rounded-lg px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-accent/20 transition-colors"
+          className="bg-teal/10 border border-teal/30 text-teal rounded-sm px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-teal/20 transition-colors"
         >
           + New Post
         </button>
@@ -406,7 +406,7 @@ export default function AdminPage() {
             {posts.map((post) => (
               <div
                 key={`${post.lang}-${post.slug}`}
-                className="flex items-center justify-between border border-border rounded-lg px-4 py-3"
+                className="flex items-center justify-between border border-border rounded-sm px-4 py-3"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -415,14 +415,14 @@ export default function AdminPage() {
                     </span>
                     <p className="text-sm font-medium text-text">{post.title}</p>
                   </div>
-                  <p className="font-(family-name:--font-mono) text-xs text-border mt-0.5">
+                  <p className="font-(family-name:--font-mono) text-xs text-text-secondary mt-0.5">
                     {post.date} &middot; {post.slug}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleEdit(post.slug, post.lang)}
-                    className="text-xs text-text-secondary hover:text-accent transition-colors"
+                    className="text-xs text-text-secondary hover:text-teal transition-colors"
                   >
                     Edit
                   </button>
@@ -451,25 +451,25 @@ export default function AdminPage() {
   function renderCollectionTab() {
     if (collectionView !== "list") {
       return (
-        <div className="max-w-2xl mx-auto px-6 py-20">
+        <div className="max-w-5xl mx-auto">
           <div className="flex items-center justify-between mb-8">
             <button
               onClick={() => { setCollectionView("list"); resetCollectionForm(); }}
-              className="font-(family-name:--font-mono) text-xs text-text-secondary hover:text-accent transition-colors"
+              className="font-(family-name:--font-mono) text-xs text-text-secondary hover:text-teal transition-colors"
             >
               &larr; Back
             </button>
             <button
               onClick={handleCollectionSave}
               disabled={colSaving || !colUrl}
-              className="bg-accent/10 border border-accent/30 text-accent rounded-lg px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-accent/20 transition-colors disabled:opacity-40"
+              className="bg-teal/10 border border-teal/30 text-teal rounded-sm px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-teal/20 transition-colors disabled:opacity-40"
             >
               {colSaving ? "Saving..." : editId ? "Save" : "Add"}
             </button>
           </div>
 
           {collectionError && (
-            <div className="mb-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-2 text-sm text-red-400 font-(family-name:--font-mono)">
+            <div className="mb-4 rounded-sm border border-red-400/30 bg-red-400/10 px-4 py-2 text-sm text-red-400 font-(family-name:--font-mono)">
               {collectionError}
             </div>
           )}
@@ -480,35 +480,35 @@ export default function AdminPage() {
               value={colUrl}
               onChange={(e) => setColUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:border-accent"
+              className="w-full bg-surface border border-border rounded-sm px-4 py-2.5 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:outline-none focus:border-teal"
             />
             <input
               type="text"
               value={colTitle}
               onChange={(e) => setColTitle(e.target.value)}
               placeholder="Title (auto-fetched if empty)"
-              className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-text text-lg font-medium placeholder:text-text-secondary focus:border-accent"
+              className="w-full bg-surface border border-border rounded-sm px-4 py-2.5 text-text text-lg font-medium placeholder:text-text-secondary focus:outline-none focus:border-teal"
             />
             <input
               type="text"
               value={colDesc}
               onChange={(e) => setColDesc(e.target.value)}
               placeholder="Short description (auto-fetched if empty)"
-              className="w-full bg-surface border border-border rounded-lg px-4 py-2 text-sm text-text placeholder:text-text-secondary focus:border-accent"
+              className="w-full bg-surface border border-border rounded-sm px-4 py-2 text-sm text-text placeholder:text-text-secondary focus:outline-none focus:border-teal"
             />
             <input
               type="text"
               value={colTags}
               onChange={(e) => setColTags(e.target.value)}
               placeholder="Tags (comma separated)"
-              className="w-full bg-surface border border-border rounded-lg px-4 py-2 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:border-accent"
+              className="w-full bg-surface border border-border rounded-sm px-4 py-2 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:outline-none focus:border-teal"
             />
             <input
               type="url"
               value={colThumbnail}
               onChange={(e) => setColThumbnail(e.target.value)}
               placeholder="Thumbnail image URL (auto-fetched if empty)"
-              className="w-full bg-surface border border-border rounded-lg px-4 py-2 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:border-accent"
+              className="w-full bg-surface border border-border rounded-sm px-4 py-2 text-sm text-text font-(family-name:--font-mono) placeholder:text-text-secondary focus:outline-none focus:border-teal"
             />
           </div>
         </div>
@@ -516,10 +516,10 @@ export default function AdminPage() {
     }
 
     return (
-      <div className="max-w-2xl mx-auto px-6 py-20">
+      <div className="max-w-5xl mx-auto">
         <button
           onClick={handleCollectionNew}
-          className="bg-accent/10 border border-accent/30 text-accent rounded-lg px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-accent/20 transition-colors"
+          className="bg-teal/10 border border-teal/30 text-teal rounded-sm px-4 py-2 text-sm font-(family-name:--font-mono) hover:bg-teal/20 transition-colors"
         >
           + Add Link
         </button>
@@ -533,7 +533,7 @@ export default function AdminPage() {
             {collections.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between border border-border rounded-lg px-4 py-3"
+                className="flex items-center justify-between border border-border rounded-sm px-4 py-3"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -543,7 +543,7 @@ export default function AdminPage() {
                     <p className="text-sm font-medium text-text truncate">{item.title}</p>
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-(family-name:--font-mono) text-[10px] text-border truncate">{item.url}</span>
+                    <span className="font-(family-name:--font-mono) text-[10px] text-text-secondary truncate">{item.url}</span>
                     <span className="font-(family-name:--font-mono) text-[10px] text-text-secondary shrink-0">{item.date}</span>
                   </div>
                   {item.tags.length > 0 && (
@@ -557,7 +557,7 @@ export default function AdminPage() {
                 <div className="flex gap-2 shrink-0 ml-4">
                   <button
                     onClick={() => handleCollectionEdit(item)}
-                    className="text-xs text-text-secondary hover:text-accent transition-colors"
+                    className="text-xs text-text-secondary hover:text-teal transition-colors"
                   >
                     Edit
                   </button>
@@ -577,27 +577,20 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-20 md:py-32">
-      <header className="mb-12">
-        <Link
-          href="/"
-          className="font-(family-name:--font-mono) text-xs text-text-secondary hover:text-accent transition-colors"
-        >
-          &larr; Home
-        </Link>
-        <h1 className="font-(family-name:--font-mono) text-xl font-bold text-text mt-4">
-          // admin
-        </h1>
-        <div className="flex gap-1 font-(family-name:--font-mono) text-xs border border-border rounded-lg overflow-hidden w-fit mt-6 [&>button:focus-visible]:outline-offset-[-5px]!">
+    <main className="archive editor">
+      <header className="page-title">
+        <h1>Studio</h1>
+        <p>블로그와 컬렉션을 관리합니다.</p>
+        <div className="flex gap-2">
           <button
             onClick={() => { setSection("posts"); setView("list"); }}
-            className={`px-4 py-2 transition-colors ${section === "posts" ? "bg-accent/20 text-accent" : "text-text-secondary hover:text-text"}`}
+            className={`px-4 py-2 transition-colors ${section === "posts" ? "bg-teal/20 text-teal" : "text-text-secondary hover:text-text"}`}
           >
             Posts
           </button>
           <button
-            onClick={() => { setSection("collection"); setCollectionView("list"); }}
-            className={`px-4 py-2 transition-colors ${section === "collection" ? "bg-accent/20 text-accent" : "text-text-secondary hover:text-text"}`}
+            onClick={() => { setSection("collection"); setCollectionView("list"); fetchCollections(); }}
+            className={`px-4 py-2 transition-colors ${section === "collection" ? "bg-teal/20 text-teal" : "text-text-secondary hover:text-text"}`}
           >
             Collection
           </button>
@@ -605,6 +598,6 @@ export default function AdminPage() {
       </header>
 
       {section === "posts" ? renderPostsTab() : renderCollectionTab()}
-    </div>
+    </main>
   );
 }

@@ -26,17 +26,16 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="max-w-sm mx-auto px-6 py-32">
-      <h1 className="font-(family-name:--font-mono) text-xl font-bold text-text mb-8">
-        // admin
-      </h1>
+    <main className="login">
+      <h1>Studio</h1>
+      <p>관리자 로그인</p>
       <form onSubmit={handleSubmit} className="space-y-4">
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-text placeholder:text-text-secondary focus:border-accent"
+          aria-label="Password" autoComplete="current-password" placeholder="Password"
+          className="w-full bg-surface border border-border rounded-sm px-4 py-2.5 text-sm text-text placeholder:text-text-secondary focus:outline-none focus:border-teal"
           autoFocus
         />
         {error && (
@@ -44,11 +43,11 @@ export default function AdminLogin() {
         )}
         <button
           type="submit"
-          className="w-full bg-accent/10 border border-accent/30 text-accent rounded-lg px-4 py-2.5 text-sm font-(family-name:--font-mono) hover:bg-accent/20 transition-colors"
+          className="w-full bg-teal/10 border border-teal/30 text-teal rounded-sm px-4 py-2.5 text-sm font-(family-name:--font-mono) hover:bg-teal/20 transition-colors"
         >
           Login
         </button>
       </form>
-    </div>
+    </main>
   );
 }

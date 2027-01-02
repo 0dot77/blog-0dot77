@@ -1,0 +1,105 @@
+.home {
+  --accent: #ccff47;
+  --gap: 12px;
+  --columns: repeat(4, minmax(0, 1fr));
+  background: #080808;
+  color: #f5f5f3;
+  font: 500 clamp(14px, 1.1vw, 20px)/1.25 "Helvetica Neue", Arial, "Pretendard Variable", sans-serif;
+  letter-spacing: -.025em;
+  padding: 0 2.5vw 3vw;
+}
+.home button { cursor: pointer; text-align: left; }
+.home a:hover, .home button:hover { color: var(--accent); }
+.home :is(section,footer) { scroll-margin-top: 12px; }
+.grid, .about, .year {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: var(--gap);
+}
+.controls, .heading, .mode {
+  display: flex;
+  align-items: center;
+}
+.intro { display: grid; grid-template-columns: 39fr 61fr; margin: 2.5vw 0 5.5vw; }
+.bio { display: flex; flex-direction: column; align-items: flex-start; }
+.bio h1 { font-size: 9.6vw; letter-spacing: -.08em; line-height: .84; margin: 0 0 2.6vw -.05em; }
+.bio p { font-size: 2.65vw; letter-spacing: -.055em; line-height: 1; }
+.summary { margin-top: auto; max-width: 25vw; }
+.summary a { display: inline-block; color: var(--accent); margin-top: 14px; font: 13px var(--mono); }
+.summary a:hover { text-decoration: underline; }
+.summary p { font-size: 1.45vw; letter-spacing: -.035em; line-height: 1.12; }
+.stage { aspect-ratio: 16/9; position: relative; background: black; }
+.stage > a { position: absolute; inset: 0; }
+.stage img { object-fit: contain; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
+.mode { position: absolute; top: 14px; left: 14px; background: #101010dd; font-size: 13px; }
+.play { position: absolute; top: 14px; right: 14px; padding: 10px; background: #101010dd; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage img, .stage canvas { animation: reveal .45s ease-out; }
+  @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+}
+.mode button { padding: 9px 12px; }
+.mode button:first-child::before { content: "●"; margin-right: 6px; font-size: .8em; }
+.mode [aria-pressed=true], .heading [aria-pressed=true] { color: var(--accent); }
+.controls { margin-top: 14px; gap: 12px; }
+.controls a { margin-right: auto; font-size: 1.45vw; letter-spacing: -.04em; }
+.controls a span { display: block; font-size: .74em; color: #aaa; letter-spacing: -.01em; margin-top: 3px; }
+.controls > span { font: 12px var(--mono); white-space: nowrap; }
+.controls button { font-size: 28px; width: 40px; text-align: center; }
+.heading { padding: 18px 0; border-top: 1px solid #444; gap: 24px; }
+.heading h2, .about h2 { font-size: 2.5vw; line-height: 1; letter-spacing: -.055em; margin-right: auto; }
+.grid { row-gap: 2vw; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.grid img { width: 100%; aspect-ratio: 3/2; object-fit: cover; margin-bottom: 8px; }
+.grid span, .about span { display: block; color: #aaa; }
+.year, .about { border-top: 1px solid #454545; padding: 12px 0 3vw; }
+.year > div, .about > div { grid-column: span 3; }
+.entry { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 1em; }
+.entry span, .entry small { color: #aaa; }
+.about { margin-top: 8vw; }
+.about p:first-child { font-size: 3vw; line-height: 1; letter-spacing: -.055em; }
+.about p { max-width: 48vw; }
+.about p + p { font-size: 1.35vw; line-height: 1.55; margin-top: 24px; word-break: keep-all; }
+.about h3 { margin: 3em 0 1em; color: var(--accent); }
+.course { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 10px; padding-top: 14px; border-top: 1px solid #383838; }
+.course time { font: 12px var(--mono); }
+.about div div { margin-bottom: .75em; }
+.home dialog {
+  margin: auto;
+  background: #181818;
+  color: white;
+  width: min(760px, 94vw);
+  max-height: 92dvh;
+}
+.home dialog::backdrop { background: #000c; }
+.home dialog img { width: 100%; height: 55dvh; object-fit: contain; background: black; }
+.home dialog button { position: absolute; top: 10px; right: 10px; background: black; font-size: 30px; width: 44px; height: 44px; text-align: center; }
+.home dialog div { padding: 24px; line-height: 1.5; font-size: 15px; }
+.home dialog h2 { font-size: 2em; letter-spacing: -.05em; }
+.home dialog p { margin: 1em 0; }
+.home dialog span { color: #aaa; }
+@media(max-width: 800px) {
+  .home { --columns: repeat(2, minmax(0,1fr)); padding: 0 14px 24px; }
+  .intro { display: block; margin: 28px 0 46px; }
+  .bio { display: grid; grid-template-columns: 56% auto; align-items: end; margin-bottom: 24px; }
+  .bio h1 { font-size: 13vw; margin-bottom: 0; }
+  .bio p { font-size: 4.1vw; }
+  .summary { grid-column: 1/-1; max-width: none; }
+  .summary p { display: none; }
+  .play { top: 6px; right: 6px; }
+  .mode { top: 6px; left: 6px; font-size: 12px; }
+  .controls { gap: 2px; margin-top: 8px; }
+  .controls a { font-size: 16px; }
+  .controls > span { font-size: 10px; }
+  .controls button { width: 33px; }
+  .heading h2, .about h2 { font-size: 26px; }
+  .grid { grid-template-columns: var(--columns); row-gap: 22px; }
+  .grid img { aspect-ratio: 4/5; }
+  .about p:first-child { font-size: 7vw; }
+  .year, .about, .course { display: block; }
+  .course time { display: block; margin-top: 6px; }
+  .year h3, .about h2 { margin-bottom: 16px; }
+  .entry { display: block; }
+  .entry span { display: block; }
+  .about p { max-width: none; }
+  .about p + p { font-size: 16px; }
+}

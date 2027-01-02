@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAllPosts, type Lang } from "@/lib/blog";
+import type { Lang } from "@/lib/blog";
+import { getBlogEntries } from "@/lib/blog-feed";
 
 const VALID_LANGS = new Set(["ko", "en"]);
 
@@ -8,6 +9,8 @@ export async function GET(req: NextRequest) {
   if (!VALID_LANGS.has(lang)) {
     return NextResponse.json({ error: "Invalid lang" }, { status: 400 });
   }
-  const posts = getAllPosts(lang as Lang);
-  return NextResponse.json(posts);
+  const posts = getBlogEntries(lang as Lang);
+  return NextResponse.json(posts.map(({ slug, lang, title, date, description, media, series, tags }) => (
+    { slug, lang, title, date, description, media, series, tags }
+  )));
 }

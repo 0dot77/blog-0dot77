@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { KoreanNames } from "@/components/medium/korean-names";
-import { Portfolio } from "@/components/medium/portfolio";
 import { fields, getConnectedWorks, getWorkFields, publicWorks } from "@/data/works";
 import { english, hasHangul } from "@/lib/english";
 
@@ -54,8 +53,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
   });
 
   return (
-    <Portfolio>
-      <main className="md-edge">
+    <main className="reading work-detail">
         <div className="md-work-summary md-text-grid">
           <div className="md-work-intro">
             <h1 className="md-display" lang={hasHangul(work.title) ? "ko" : undefined}>{work.title}</h1>
@@ -104,7 +102,6 @@ export default async function WorkPage({ params }: WorkPageProps) {
           {next && <div><p className="md-small">Next work</p><Link href={`/works/${next.slug}`} lang={hasHangul(next.title) ? "ko" : undefined}>{next.title}</Link></div>}
           <Link href="/works">All works</Link>
         </nav>
-      </main>
-    </Portfolio>
+    </main>
   );
 }

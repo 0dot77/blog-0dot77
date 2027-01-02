@@ -1,4 +1,5 @@
-import { getAllPosts, type Lang } from "@/lib/blog";
+import type { Lang } from "@/lib/blog";
+import { getBlogEntries } from "@/lib/blog-feed";
 
 const VALID_LANGS = new Set(["ko", "en"]);
 
@@ -15,7 +16,7 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
 
-  const posts = getAllPosts(lang as Lang);
+  const posts = getBlogEntries(lang as Lang);
   const siteUrl = "https://0dot77.com";
 
   const items = posts
@@ -35,7 +36,7 @@ export async function GET(
   <channel>
     <title>0dot77 Blog${lang === "en" ? " (EN)" : ""}</title>
     <link>${siteUrl}/blog</link>
-    <description>Taeyang Yoo — Media Artist, Developer, Technical Director</description>
+    <description>Taeyang Yoo — Creative Technologist &amp; Educator</description>
     <language>${lang}</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${siteUrl}/feed/${lang}" rel="self" type="application/rss+xml"/>
